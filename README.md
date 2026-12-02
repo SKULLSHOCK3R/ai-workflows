@@ -11,8 +11,8 @@ CoDTriggers sets the DualSense's L2 and R2 triggers to match the weapon in your 
 | Game | Profile | Controller | Extra feels |
 |-|-|-|-|
 | World at War | `waw` | native after setting Steam launch options; a small bridge drives the menus | mounted machine guns: automatic feel; the morphine syrette: grenade feel |
-| Modern Warfare Remastered | `mwr` | native (the game's Gamepad option) | Death From Above: the AC-130's 25mm, 40mm and 105mm guns get the launcher feel |
-| Modern Warfare 2 Campaign Remastered (Battle.net) | `mw2cr` | native (the game's Gamepad option) | mounted guns and turrets: automatic feel (magazine ignored) |
+| Modern Warfare Remastered | `mwr` | native (the game's Gamepad option) | Death From Above: the AC-130's 25mm, 40mm and 105mm guns get the launcher feel; underbarrel grenade launchers: grenade feel |
+| Modern Warfare 2 Campaign Remastered (Battle.net) | `mw2cr` | native (the game's Gamepad option) | mounted guns and turrets: automatic feel (magazine ignored); underbarrel grenade launchers: grenade feel |
 | Black Ops | `bo1` | native (the game's Gamepad option) | vehicles such as the car escape in Cuba: R2 throttle, L2 brake (a bike ride also checked); a carried and a mounted minigun, the anti-aircraft gun and the turret at the end of the Bay of Pigs mission; solo Zombies (Kino der Toten) |
 | Modern Warfare 3 (2011) | `mw3` | the game has no gamepad support: CoDTriggers' controller bridge plays it | mounted turrets: automatic feel; the chopper gunner at the end of the first mission; the XM25 launcher |
 | Black Ops II | `bo2` | native | mounted guns and turrets: automatic feel; the car and the F-38 jet in Cordis Die: R2 throttle, L2 brake; the Metalstorm; the Executioner: shotgun feel |
