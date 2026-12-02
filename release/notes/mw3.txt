@@ -1,0 +1,20 @@
+Tested with: Call of Duty: Modern Warfare 3 (2011) on Steam, iw5sp.exe (64-bit, SHA-256 starts A97D2BBC7E495E4C).
+Covers: the campaign and Special Ops (iw5sp.exe). Multiplayer (iw5mp.exe) is never touched.
+Controller: Modern Warfare 3 on PC has no gamepad support at all, so CoDTriggers includes a controller bridge:
+while the game's window is in front, it turns the DualSense (as DSX's Xbox 360 controller) into the game's own keys
+and mouse with Windows' SendInput. It presses keys only for this game, and lets go of everything when the game
+loses focus, closes, the controller disconnects or CoDTriggers stops.
+  - Turn Steam Input OFF for Modern Warfare 3 (Steam, the game's Properties, Controller), or every input
+    arrives twice.
+  - Keep CoDTriggers running while you play: without it the pad does nothing in this game.
+  - The bridge presses these keys, the campaign key bindings on the PC it was tested on: R2 fire (left mouse), L2
+    aim (right mouse), left stick W A S D, right stick looks (moves the mouse), Cross jump (Space), Circle crouch
+    (C; hold for prone, Ctrl), Square reload (R; hold to use, F), Triangle next weapon (mouse wheel down), R1 frag
+    (G), L1 tactical (Q), R3 melee (E), L3 sprint (Shift), d-pad up N, down 5, left 3, right 4, Options the menu
+    (Escape), Back/touchpad the scoreboard (Tab). If your key bindings differ, change the "controller_bridge"
+    block in profiles\mw3.json to match.
+  - In the main and pause menus the bridge switches to menu keys: Cross Enter, Circle and Options Escape, the
+    d-pad the arrow keys, the right stick moves the cursor and R2 clicks.
+Feels in this game: mounted turrets get the automatic-weapon feel.
+Tested in play: rifles, the XM25 launcher, aiming, empty magazines, menus, a mounted turret, and the chopper gunner
+at the end of the first mission.

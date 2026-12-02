@@ -1,0 +1,12 @@
+Tested with: Call of Duty: Black Ops on Steam, BlackOps.exe (SHA-256 starts 909DD358FA8A44E3).
+Covers: the campaign and solo Zombies (both run in BlackOps.exe). Online play uses BlackOpsMP.exe, which
+CoDTriggers never touches.
+Controller: turn on the game's own Gamepad option (Options, Controls) and restart the game.
+Feels in this game: this profile has no sniper class, so sniper rifles should get the rifle feels (not checked in
+play); the game's grenade class shares the launcher feel (so hand grenades and the underbarrel grenade launcher
+both feel heavy). The pause menu keeps the weapon's feel.
+Extra feel: at the wheel of a vehicle (for example the car escape in Cuba) R2 becomes a throttle with resistance
+building through the pull, and L2 a firm brake.
+Tested in play: rifles (M16, AK-47), pistols (ASP, Makarov), the underbarrel grenade launcher, empty magazines, the
+car escape in Cuba, a bike ride, a carried and a mounted minigun, the anti-aircraft gun and the turret at the end
+of the Bay of Pigs mission (proper gun feels), solo Zombies on Kino der Toten, and a game restart.

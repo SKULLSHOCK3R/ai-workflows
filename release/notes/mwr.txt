@@ -1,0 +1,13 @@
+Tested with: Call of Duty: Modern Warfare Remastered on Steam, h1_sp64_ship.exe file version 1.0.0.0 (SHA-256
+starts 3D23E86930668244).
+Covers: the campaign. Multiplayer (h1_mp64_ship.exe) is never touched.
+Controller: turn on the game's own Gamepad option and restart the game. This game reads only the first controller
+Windows lists: close any game-streaming host (such as Sunshine) or other program that adds a virtual controller
+before starting it (setup step 3); with an idle virtual controller first, the game ignores the DualSense and the
+keyboard.
+Feels in this game: in the main and pause menus the triggers go back to your DSX profile. Underbarrel grenade
+launchers read as grenades and get the grenade feel. Mounted guns are not mapped and leave the triggers on your DSX
+profile.
+Death From Above: the AC-130's guns get the launcher feel. The 40mm holds one round at a time, so R2 goes slack for
+a moment between quick shots.
+Tested in play: a rifle (G36C), a pistol (USP .45), aiming, empty magazines, menus, the AC-130, and a game restart.

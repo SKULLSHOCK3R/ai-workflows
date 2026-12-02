@@ -1,0 +1,9 @@
+Tested with: Call of Duty: Ghosts on Steam, iw6sp64_ship.exe file version 1.0.0.1 (SHA-256 starts
+E9F62F2B780D2DCE).
+Covers: the campaign. Multiplayer and Extinction run in iw6mp64_ship.exe, which CoDTriggers never touches.
+Controller: the game supports the DualSense through DSX's Xbox 360 emulation; no extra steps.
+Feels in this game: grenade launchers held as weapons (the MK32) get the launcher feel; thrown grenades are on the
+bumpers. Mounted turrets and the A-10 strafe run get the automatic-weapon feel. The pause menu keeps the weapon's
+feel.
+Tested in play: a rifle (Honey Badger), a pistol (M9A1), a sniper (MK14), the MK32, the remote sniper in Struck
+Down, a mounted turret, the A-10 strafe run, and a game restart.

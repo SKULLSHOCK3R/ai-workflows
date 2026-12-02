@@ -1,0 +1,18 @@
+Tested with: Call of Duty: World at War on Steam, CoDWaW.exe file version 1.7 (SHA-256 starts 732900D158982C33).
+Covers: the campaign and solo Nazi Zombies (CoDWaW.exe). Online play (CoDWaWmp.exe) is never touched.
+Controller: the PC game hides its controller support. To turn it on, set the game's Steam launch options (Steam,
+the game's Properties, Launch Options) to:
+    +set monkeytoy 0 +exec default_controller
+This unlocks the console and loads the game's own controller settings (default_controller.cfg, shipped inside the
+game). Start the game from Steam after setting it.
+Menus: the game's menus want a mouse, so CoDTriggers includes a small controller bridge for menus only. While a
+menu is open and the game's window is in front, it uses Windows' SendInput to move the mouse cursor with the right
+stick, click with R2, and press Enter (Cross), Escape (Circle) and the arrow keys (d-pad). In play it sends
+nothing. Keep CoDTriggers running for menu control. In menus the triggers go back to your DSX profile.
+Known quirk: in the very first main menu after starting the game the right stick does not move the cursor; use
+DSX's touchpad as a mouse there (Cross and Circle work). Once a level has been loaded the cursor works in every
+menu.
+Feels in this game: mounted machine guns get the automatic-weapon feel; scoped rifles have no class of their own
+and get the semi-automatic feel (not checked in play); the morphine syrette gets the grenade feel.
+Tested in play: an SMG (Type 100), a pistol (Nambu, read live), aiming, a mounted machine gun, menus, and a game
+restart.

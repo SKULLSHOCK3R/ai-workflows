@@ -1,0 +1,13 @@
+Tested with: Call of Duty: Black Ops III on Steam, BlackOps3.exe (SHA-256 starts 51CA63BBC660E082), campaign played
+offline.
+Covers: the campaign only. Black Ops III runs every mode (campaign, Zombies, multiplayer) from one program, so
+CoDTriggers first checks the level's loaded weapons: in the campaign their names end in _cp. If that check fails
+(Zombies, multiplayer, the main menu) or cannot be read, CoDTriggers reads nothing else and leaves the triggers on
+your DSX profile. Refusal was seen live in offline Zombies; multiplayer was not tried.
+Controller: the game supports the DualSense through DSX's Xbox 360 emulation; no extra steps.
+Aiming: no aim value was found in this game, so pulling L2 slightly (past about an eighth of its travel) counts as
+aiming.
+Feels in this game: this profile has no sniper class, so sniper rifles should get the rifle feels (not checked in
+play); the game's grenade class shares the launcher feel. The pause menu keeps the weapon's feel.
+Tested in play: rifles (XR-2 burst, KN-44), a pistol (MR6), empty magazines, the turret at the end of the first
+mission, and a game restart.

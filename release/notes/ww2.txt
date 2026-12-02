@@ -1,0 +1,11 @@
+Tested with: Call of Duty: WWII on Steam, s2_sp64_ship.exe file version 2.0.0.1 (SHA-256 starts 733A82C79B332F2A).
+Covers: the campaign. Multiplayer and Nazi Zombies run in s2_mp64_ship.exe, which CoDTriggers never touches.
+Controller: in the game's controller settings, choose the controller type that matches DSX's Xbox 360 controller.
+The game numbers controllers (XInput 1, XInput 2 and so on): if another virtual controller is connected first,
+DSX's is a later number. If the pad does not respond, try the next number.
+Feels in this game: weapons are recognised by name, so every gun in the profile's lists gets its feel; a weapon the
+lists do not know (such as the flamethrower) leaves the triggers on your DSX profile. The anti-aircraft gun gets
+the automatic-weapon feel; other mounted guns were not checked and may stay on your DSX profile. The pause menu
+keeps the weapon's feel.
+Tested in play: rifles (M1 Garand, Kar98k), SMGs (Thompson, MP40, Waffe 28), a machine gun (the bipod MG42), a
+sniper (Kar98k sniper), a pistol (M1911), aiming, an empty magazine, the anti-aircraft gun, and a game restart.

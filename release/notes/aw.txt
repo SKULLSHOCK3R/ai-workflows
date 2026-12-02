@@ -1,0 +1,9 @@
+Tested with: Call of Duty: Advanced Warfare on Steam, s1_sp64_ship.exe file version 2.0.0.1 (SHA-256 starts
+A30A1100F040FF2A).
+Covers: the campaign. Exo Zombies and multiplayer run in s1_mp64_ship.exe, which CoDTriggers never touches.
+Controller: the game supports the DualSense through DSX's Xbox 360 emulation; no extra steps.
+Feels in this game: burst-fire weapons such as the IMR get the semi-automatic feel (the game does not mark burst
+fire). The exo shield and the EM1 are not mapped and leave the triggers on your DSX profile. The pause menu keeps
+the weapon's feel; loading screens and cutscenes go back to your DSX profile.
+Tested in play: rifles (the IMR), a pistol (the Atlas 45), aiming, a game restart, and the WASP drone (its gun gets
+the automatic feel).

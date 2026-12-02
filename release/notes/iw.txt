@@ -1,0 +1,10 @@
+Tested with: Call of Duty: Infinite Warfare on Steam, iw7_ship.exe file version 1.0.0.1 (SHA-256 starts
+A883EE28EE9F552C), campaign played offline.
+Covers: the campaign only. Infinite Warfare runs every mode from one program, so CoDTriggers first checks the
+level's loaded zones: the campaign loads common_sp, multiplayer and Zombies do not. If that check fails or cannot
+be read, CoDTriggers reads nothing else and leaves the triggers on your DSX profile.
+Controller: the game supports the DualSense through DSX's Xbox 360 emulation; no extra steps.
+Feels in this game: the knife gives R2 a firm, tight feel. The energy turret in the first mission gets the shotgun
+feel. The pause menu keeps the weapon's feel.
+Tested in play: rifles (Volk, KBAR-32), an SMG (Karma-45), shotguns, machine guns, launchers, grenades, aiming,
+empty magazines, the energy turret in the first mission, Jackal flights, and a game restart.

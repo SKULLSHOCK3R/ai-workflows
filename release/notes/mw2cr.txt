@@ -1,0 +1,9 @@
+Tested with: Call of Duty: Modern Warfare 2 Campaign Remastered on Battle.net, MW2CR.exe file version 1.0.0.0
+(SHA-256 starts 9D554376FBE78248).
+Covers: the campaign (the game has no multiplayer).
+Controller: turn on the game's own Gamepad option. This game reads only the first controller Windows lists: close
+any game-streaming host (such as Sunshine) or other program that adds a virtual controller before starting it
+(setup step 3), or the game ignores your DualSense.
+Feels in this game: mounted guns and turrets get the automatic-weapon feel (their magazine is ignored). Underbarrel
+grenade launchers read as grenades and get the grenade feel. The pause menu keeps the weapon's feel.
+Tested in play: a rifle (M4A1), a pistol (Desert Eagle), aiming, turrets, and a game restart.
