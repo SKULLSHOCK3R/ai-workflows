@@ -13,7 +13,6 @@ Known quirk: in the very first main menu after starting the game the right stick
 DSX's touchpad as a mouse there (Cross and Circle work). Once a level has been loaded the cursor works in every
 menu.
 Feels in this game: mounted machine guns get the automatic-weapon feel; scoped rifles have no class of their own
-and get the semi-automatic feel (not checked in play); the morphine syrette reads as a grenade and should get the
-grenade feel (not checked in play).
+and get the semi-automatic feel (not checked in play).
 Tested in play: an SMG (Type 100), a pistol (Nambu, read live), aiming, a mounted machine gun, menus, and a game
 restart.
