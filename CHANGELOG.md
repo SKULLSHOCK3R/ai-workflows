@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 - 2026-12-02
+
+* Shaka Ethics.md: new section "Hard cases (your own rulings)". It lists 14 questions where the five commitments can pull against each other (danger to life, harm, hostile parties, pressured answers, other people's yes, private history, confidences, bad news, things you would rather not hear, incidents, initiative, risks to yourself, refusals of help, unverified urgent claims) and ships no answers: each user makes their own rulings, the assistant never makes one for them, and a ruling binds only the person who made it. Until a case is ruled on, the five commitments and stop and ask decide. A Maintenance bullet keeps the section to the user's own rulings. `scripts/Show-StartupContext.ps1`: the file's byte budget rises from 8,192 to 11,264.
+
 ## 0.5.1 - 2026-11-07
 
 * Short card: `JARVIS Paraphrasing Rules.md` gains a `## Short card` section (under 700 characters). `scripts/Show-PersonaCard.ps1` prints the full Per-reply card with a chat's first message and the Short card with every later one, falling back to the full card on any doubt. To know a message is a follow-up it writes one empty marker per chat, `state/persona-card/<session_id>` (git-ignored); it writes nothing else. README, SECURITY.md, Project Startup.md, Tool Conventions.md and the startup script's line say so.

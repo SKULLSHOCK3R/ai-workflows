@@ -31,7 +31,7 @@ $sizeBudgets = [ordered]@{
     'lessons.md'              = 24576
     'Tool Conventions.md'     = 14336
     'Project Startup.md'      = 14336
-    'Shaka Ethics.md'         = 8192
+    'Shaka Ethics.md'         = 11264
     'lessons/Example Area Lessons.md' = 16384
 }
 
