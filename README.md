@@ -124,14 +124,14 @@ Shaka, York, Lilith and Edison ship in this kit. Pythagoras and the author's own
 
 Atlas is the work that runs on your own computer instead of a cloud stage, in two kinds: a local helper for routine coding and drafts, and a local reader that reads images or scanned pages one by one. Both are optional; neither is needed to use this kit. The usual runner is [Ollama](https://ollama.com), bound to 127.0.0.1 only. A local model is free to run but slower and less capable than the top cloud tier, so keep planning, hard builds and final reviews on the cloud stages and give the local model the routine work.
 
-The limit is mostly your graphics card's video memory (VRAM); system memory (RAM) lets bigger "mixture of experts" models run, more slowly, with part of the model outside the card. Sizes below are approximate downloads at the usual 4-bit quantization, as listed by Ollama in October 2026; check the model page before you choose.
+The limit is mostly your graphics card's video memory (VRAM); system memory (RAM) lets bigger "mixture of experts" models run, more slowly, with part of the model outside the card. Sizes below are approximate downloads at the usual 4-bit quantization, as listed by Ollama in December 2026; check the model page before you choose.
 
 | Your machine | Atlas: coding and drafts | Atlas: local reader (images and pages) |
 | --- | --- | --- |
 | No NVIDIA GPU, or under 6 GB of VRAM | Skip it; use the cloud stages | Skip it; use the optional Gemini reader stage |
-| 6 to 8 GB VRAM | `qwen3:8b` (about 5 GB): small edits and drafts only | `gemma3:4b` (about 3.4 GB) |
-| 12 to 16 GB VRAM | `qwen3:14b` (about 9 GB) or `gpt-oss:20b` (about 14 GB) | `gemma3:12b` (about 8 GB) |
-| 24 GB VRAM | `qwen3.6:27b` (18 to 19 GB) or `qwen3-coder:30b` (about 19 GB, faster) | `gemma3:27b` (about 17 GB) |
+| 6 to 8 GB VRAM | `qwen3.5:9b` (about 6.6 GB), or `qwen3.5:4b` (about 3.3 GB) on 6 GB: small edits and drafts only | `gemma4:e4b` (about 6.6 GB), or `gemma4:e2b` (about 4.6 GB) on 6 GB |
+| 12 to 16 GB VRAM | `gpt-oss:20b` (about 14 GB) or `gemma4:12b` (about 7.7 GB) | `gemma4:12b` (about 7.7 GB) |
+| 24 GB VRAM | `qwen3.8:27b` (about 18 GB) or `qwen3-coder:30b` (about 19 GB, faster) | `gemma4:26b` (about 16 GB) or `gemma4:31b` (about 19 GB) |
 | 24 GB VRAM and 64 GB or more of RAM | Also 100B-class mixture-of-experts models such as `gpt-oss:120b` (about 65 GB), partly in system memory and much slower | As above |
 
 * Only one large model fits on the card at a time; a second one pushes the first off and slows both.

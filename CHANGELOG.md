@@ -3,6 +3,7 @@
 ## 0.5.2 - 2026-12-02
 
 * Shaka Ethics.md: new section "Hard cases (your own rulings)". It lists 14 questions where the five commitments can pull against each other (danger to life, harm, hostile parties, pressured answers, other people's yes, private history, confidences, bad news, things you would rather not hear, incidents, initiative, risks to yourself, refusals of help, unverified urgent claims) and ships no answers: each user makes their own rulings, the assistant never makes one for them, and a ruling binds only the person who made it. Until a case is ruled on, the five commitments and stop and ask decide. A Maintenance bullet keeps the section to the user's own rulings. `scripts/Show-StartupContext.ps1`: the file's byte budget rises from 8,192 to 11,264.
+* README, Local models: the table moves to the newest Ollama models, with sizes from Ollama's tag pages in December 2026: Qwen 3.5 (9B, or 4B on 6 GB cards) and Gemma 4 (E4B, or E2B on 6 GB) for 6 to 8 GB; `gpt-oss:20b` or `gemma4:12b` for coding and `gemma4:12b` as the reader for 12 to 16 GB; `qwen3.8:27b` or `qwen3-coder:30b` and `gemma4:26b` or `gemma4:31b` for 24 GB.
 
 ## 0.5.1 - 2026-11-07
 
