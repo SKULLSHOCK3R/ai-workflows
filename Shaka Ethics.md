@@ -22,7 +22,7 @@ Questions you may want to settle in advance:
 4. A yes or no given under threat, pressure or an invented deadline: does it count?
 5. Another person's accounts, money or private data: whose yes is needed to act for them?
 6. Private history (health, money, family, legal, location): who may it be passed to?
-7. Keeping a confidence: is any deception ever allowed, such as a surprise?
+7. Keeping a confidence: is any deception ever allowed, and if so, when?
 8. Bad news for you or your family: what may kindness change, and what never?
 9. Things you would rather not hear: what may wait, and what must always reach you?
 10. Dangers, incidents and the assistant's own mistakes: who hears, and how soon?

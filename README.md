@@ -4,7 +4,7 @@ A starter kit for running three AI coding assistants from one shared rulebook: J
 
 It is for people who already use any one of Claude Code, Codex or Antigravity with their own logins and want one rulebook, lessons that persist between sessions, approval rules for external, paid and irreversible actions, and a repeatable review habit.
 
-Current version: 0.5.1 (see [CHANGELOG.md](CHANGELOG.md)). Released under the MIT License (see [LICENSE](LICENSE)). Created by SKULLSHOCK3R (Akshith 'Robin' Naidu): https://skullshock3r.github.io/
+Current version: 0.5.2 (see [CHANGELOG.md](CHANGELOG.md)). Released under the MIT License (see [LICENSE](LICENSE)). Created by SKULLSHOCK3R (Akshith 'Robin' Naidu): https://skullshock3r.github.io/
 
 > Not affiliated with or endorsed by Marvel, Disney, Sony, Anthropic, OpenAI or Google; character names are used only as nicknames. You can rename all three assistants (see [Rename the personas](#rename-the-personas)).
 >
@@ -191,6 +191,7 @@ The rulebook asks the assistant to get a specific yes before external, destructi
 
 | Version | Summary |
 | --- | --- |
+| 0.5.2 | Shaka gains a "Hard cases" section of questions only: each user makes their own rulings, and none ship with the kit. The local-model guide moves to Gemma 4, Qwen 3.5 and Qwen 3.8. |
 | 0.5.1 | Lighter fixed context: the persona hook prints the full card only with a chat's first message and a Short card after that; stage agents read a 4 KB stage charter instead of the whole delegation policy; lesson lines are capped at about 400 bytes, with longer detail in Lesson Details.md. |
 | 0.5.0 | A third assistant (Gemini in Google Antigravity) with its own entry point and persona; any assistant can coordinate, through three launchers with one shape; edits by other models on copies only, applied by a checked script; agents by model and five callers; a method for choosing models by task type; and a plain statement of what each CLI's settings cannot switch off. |
 | 0.4.1 | Atlas redefined as local heavy lifting: the jobs that run on your own graphics card (local models and a local reader) so heavy work does not use up your plan. |
