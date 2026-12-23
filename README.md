@@ -61,7 +61,7 @@ For Codex, see [Setup for Codex](#setup-for-codex); for Antigravity, see [Setup 
 The kit ships five commitments that apply to everybody (consent, honesty, privacy, no harm, stop and ask) and leaves the hard part to you: what should happen when they pull against each other? The author's own answers are not included, because they fit one life. Yours go in instead.
 
 1. Say "Set up Shaka with me. Follow Shaka/SETUP.md." The assistant reads you one case at a time from [Shaka/QUESTIONS.md](Shaka/QUESTIONS.md), without suggesting an answer, and writes down what you decide after you approve the wording.
-2. Choose how far it may act: **prepare only** (as shipped: it drafts, you press the button) or **act on my direction** (it may send, buy or delete exactly what you tell it to, after showing you the final form unless your direction already fixed every detail; a purchase always waits for a yes on the total).
+2. Choose how far it may act: **prepare only** (as shipped: it drafts, you press the button) or **act on my direction** (it may send, buy or delete exactly what you tell it to, after showing you the final form unless your direction already fixed every detail; a purchase always waits for a yes on the total, and a paid action on its estimate and ceiling).
 3. Copy the templates you need from `Shaka/templates/` to `outputs/shaka/`, which Git ignores.
 4. Optional: have a model from another family check your rulings for clashes and gaps with [the review brief](Shaka/templates/REVIEW-BRIEF.md).
 
