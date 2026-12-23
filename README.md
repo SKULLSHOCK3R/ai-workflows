@@ -231,6 +231,6 @@ MIT, see [LICENSE](LICENSE). Created by SKULLSHOCK3R. Not affiliated with or end
 * **SKULLSHOCK3R** (Akshith 'Robin' Naidu): author and maintainer.
 * **J.A.R.V.I.S.** (Claude, by Anthropic, in Claude Code): drafted, built and reviewed much of this kit with the author.
 * **E.V.** (ChatGPT, by OpenAI, in Codex): advised on the Codex half of the kit and contributed generic workflow and persona wording.
-* **H.O.M.E.R.** (Gemini, by Google, in Antigravity): independently reviewed version 0.6.0, including the ethics setup, and found gaps in the browser check that were fixed before release.
+* **H.O.M.E.R.** (Gemini, by Google, in Antigravity): independently reviewed the kit and its ethics setup, and helped tighten its safety checks.
 
 The AI contributors are tools the author used; their makers have not reviewed or endorsed this project.
