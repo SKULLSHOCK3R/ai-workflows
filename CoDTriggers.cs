@@ -5,9 +5,9 @@
 // game's memory the current weapon's class, fire type, aim-down-sights and ammo live. About 30 times a second the
 // program READS those few values from the running game and sends DSX the matching trigger feel over UDP to
 // 127.0.0.1 (DSX's published mod interface). It never writes to the game, injects nothing, changes no game file,
-// and nothing leaves this PC. For games with no gamepad support (Modern Warfare 3) and for World at War's menus,
-// a profile's controller bridge turns the pad into the game's own keys and mouse with Windows' SendInput, only
-// while that game's window is in front.
+// and nothing leaves this PC. For World at War's and Black Ops' menus, a profile's controller bridge moves the
+// mouse cursor with the right stick (World at War's also clicks and presses a few menu keys) with Windows'
+// SendInput, only while that game's window is in front. No profile uses the full play bridge since 1.1.0.
 //
 // Safety rules built in (see the README):
 //   * only a profile's allowed programs are read; its blocked (multiplayer) programs are refused outright;
@@ -133,8 +133,61 @@ namespace CoDTriggers
         }
     }
 
+    /// <summary>Follows which weapon a vehicle has selected by the pad button last pressed for it (the pad is only read).
+    /// A press counts only once the game clock has been moving for a moment: B closing a pause menu is not B in play.</summary>
+    class VehicleButtons
+    {
+        public int Type;
+        public string Start;
+        public Dictionary<string, string> Feels = new Dictionary<string, string>();
+        string picked = null;
+        ushort last = 0xFFFF;
+        double lastClock = double.NaN;
+        long changed = -100000, running = -100000;
+
+        public static VehicleButtons FromJson(object o, string where)
+        {
+            var d = o as Dictionary<string, object>;
+            object t, s, f;
+            if (d == null || !d.TryGetValue("type", out t) || !d.TryGetValue("start", out s) || !d.TryGetValue("feels", out f) || !(f is Dictionary<string, object>))
+                throw new Exception(where + " needs type, start and feels");
+            var b = new VehicleButtons();
+            b.Type = Convert.ToInt32(t); b.Start = Convert.ToString(s);
+            var known = Logic.DefaultFeels();
+            foreach (var kv in (Dictionary<string, object>)f)
+            {
+                string feel = kv.Value as string;
+                if (Array.IndexOf(BridgeLayout.ButtonNames, kv.Key) < 0 || feel == null || !known.ContainsKey(feel)) throw new Exception(where + ".feels: pad buttons naming feels");
+                b.Feels[kv.Key] = feel;
+            }
+            if (!b.Feels.ContainsKey(b.Start)) throw new Exception(where + ".start must be one of its feels' buttons");
+            return b;
+        }
+
+        /// <summary>The feel of the selected weapon, or null when not in that vehicle (which forgets the selection).</summary>
+        public string Update(bool inside, double clock, bool padRead, ushort buttons, long nowMs)
+        {
+            if (!double.IsNaN(clock) && clock != lastClock)
+            {
+                if (nowMs - changed > 250) running = nowMs;
+                changed = nowMs; lastClock = clock;
+            }
+            ushort before = last;
+            if (padRead) last = buttons;
+            if (!inside) { picked = null; return null; }
+            if (picked == null) picked = Start;
+            if (padRead && nowMs - changed <= 250 && nowMs - running >= 300)
+                foreach (string k in Feels.Keys)
+                {
+                    ushort bit = BridgeLayout.ButtonBits[Array.IndexOf(BridgeLayout.ButtonNames, k)];
+                    if ((buttons & bit) != 0 && (before & bit) == 0) picked = k;
+                }
+            return Feels[picked];
+        }
+    }
+
     /// <summary>A game's controller bridge layout (profile "controller_bridge"): which key or mouse action each pad
-    /// input becomes. Only for games that ignore gamepads (Modern Warfare 3 on PC).</summary>
+    /// input becomes. For games that ignore gamepads; since 1.1.0 no profile uses a full layout (menus only).</summary>
     class BridgeLayout
     {
         public static readonly string[] ButtonNames = { "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "START", "BACK", "LS", "RS", "LB", "RB", "A", "B", "X", "Y" };
@@ -361,7 +414,7 @@ namespace CoDTriggers
             finally { timeEndPeriod(1); lock (down) ReleaseAll(); }
         }
 
-        bool GameInFront(int pid)
+        public static bool GameInFront(int pid)
         {
             if (pid == 0) return false;
             int fg;
@@ -504,6 +557,9 @@ namespace CoDTriggers
         // weapon's class can be read from the weapon definition table by the weapon in hand
         public string IndexField = null;
         public long IndexMask = -1;
+        // i32 only: this reading means "nothing there" and is given as 0 (World at War: entity 1023, no gun manned)
+        public bool HasNone = false;
+        public int NoneValue = 0;
         public int IndexStride = 8;
         // The start holds a pointer to the array rather than the array itself (Infinite Warfare's weapon map:
         // exe+0x1fdbaf0 points to the map, and the handle in hand picks a 16-byte entry in it)
@@ -543,6 +599,7 @@ namespace CoDTriggers
             if (d.TryGetValue("type", out v)) f.Type = Convert.ToString(v);
             if (d.TryGetValue("index", out v) && v != null) f.IndexField = Convert.ToString(v);
             if (d.TryGetValue("index_mask", out v) && v != null) f.IndexMask = Hex(v, where + ".index_mask");
+            if (d.TryGetValue("none_value", out v) && v != null) { f.HasNone = true; f.NoneValue = Convert.ToInt32(v); }
             if (d.TryGetValue("index_stride", out v)) f.IndexStride = Convert.ToInt32(v);
             if (d.TryGetValue("index_deref", out v)) f.IndexDeref = Convert.ToBoolean(v);
             if (f.IndexDeref && f.IndexField == null) throw new Exception(where + ".index_deref needs an index");
@@ -557,7 +614,8 @@ namespace CoDTriggers
                 throw new Exception(where + ": a match needs match_list, match_count 1-256, and positive match_stride and value_stride");
             if (f.MatchField != null && f.IndexField != null) throw new Exception(where + " cannot use both index and match");
             if (f.Type != "u8" && f.Type != "i32" && f.Type != "f32" && f.Type != "name") throw new Exception(where + ".type must be u8, i32, f32 or name");
-            if (f.Type == "name" && (f.IndexField != null || f.MatchField != null || f.PerPlayer)) throw new Exception(where + ": a name is read through a plain pointer chain");
+            if (f.HasNone && f.Type != "i32") throw new Exception(where + ".none_value needs type i32");
+            if (f.Type == "name" && (f.MatchField != null || f.PerPlayer || (f.IndexField != null && f.FindBytes > 0))) throw new Exception(where + ": a name is read through a pointer chain, with index at most");
             if (d.TryGetValue("find", out v) && v != null)
             {
                 var fd = v as Dictionary<string, object>;
@@ -601,7 +659,60 @@ namespace CoDTriggers
         public bool Enabled = true;
         public string[] Allowed = new string[0], Blocked = new string[0];
         public Dictionary<string, Field> Fields = new Dictionary<string, Field>();
-        public Dictionary<int, string> ClassMap = new Dictionary<int, string>(), FireMap = new Dictionary<int, string>();
+        // the category of a gun built into a vehicle the player rides with no weapon in hand (Black Ops: the
+        // Vorkuta motorcycle's shotgun), used while the profile's vehicle_gun reads non-zero
+        public string VehicleGunKind = null;
+        // text inside the name of a vehicle's own gun -> category ("vehicle_gun_names"; the name is read through
+        // "vehicle_gun_name"). Wins over VehicleGunKind: Black Ops' gun truck and motorcycle share one vehicle_gun reading
+        public List<KeyValuePair<string, string>> VehicleGunNames = new List<KeyValuePair<string, string>>();
+        // the vehicle_gun readings vehicle_gun_kind applies to ("vehicle_gun_match"; empty: any non-zero reading).
+        // Black Ops: the motorcycle reads 0xe100e1, the SR-71 operator screen 0x130013 (no gun: not a shotgun)
+        public List<long> VehicleGunMatch = new List<long>();
+        // a vehicle whose weapon is picked with the pad's buttons (Advanced Warfare's hover tank: X swarm missiles,
+        // Y cannon, B EMP): "vehicle_buttons" names the vehicle_type reading, the button it starts on and a feel per
+        // button. Needs game_clock, a value that moves only while the game runs, so a menu's button press is ignored
+        public VehicleButtons Buttons = null;
+        // levels (named by a weapon loaded only there) where on_turret with no weapon in hand is a vehicle being ridden,
+        // not a gun ("turret_is_vehicle_levels"; Modern Warfare 3's underwater bike)
+        public string[] TurretIsVehicle = new string[0];
+        // mounted weapons that are no machine gun, by level ("mounted_level_feels": a weapon loaded only in that level, then
+        // a state name; Modern Warfare 3's mortar). Every mounted weapon of that level gets it
+        public List<KeyValuePair<string, string>> MountedLevelFeels = new List<KeyValuePair<string, string>>();
+        // a mounted gun whose weapon is picked by the level's script (Modern Warfare 3's AC-130: 105, 40 and 25 mm, with
+        // no weapon in hand): "script_gun" gives the game's table of script variables (exe offset, row size, rows), the
+        // variable's name number and type, a weapon loaded only in that level, and a feel per value from 0
+        public long ScriptTable = 0;
+        public int ScriptStride = 0, ScriptRows = 0;
+        public uint ScriptName = 0;              // row+8, low 24 bits: name number, then the type (6 = whole number)
+        public string ScriptWeapon = null;
+        public string[] ScriptFeels = new string[0];
+        // classes (pistol, shotgun) whose guns get the automatic feel when their fire type reads automatic
+        // ("auto_classes"; Modern Warfare 3's G18 and AA-12). Per game: list one only where its ordinary guns read single
+        public string[] AutoClasses = new string[0];
+        // in_menu values that mean a menu is open ("menu_values"); none listed: any value but 0
+        public HashSet<int> MenuValues = new HashSet<int>();
+        // "vehicle_without_weapon": in_vehicle counts only with no weapon in hand (Advanced Warfare: its flag also
+        // flickers on with a gun out, seen in the mech suit)
+        public bool VehicleWithoutWeapon = false;
+        // an armed vehicle the player drives or flies: a weapon loaded only in its level -> the feel that replaces the
+        // driving feel there ("vehicle_level_feels"; Advanced Warfare's jet)
+        public List<KeyValuePair<string, string>> VehicleLevelFeels = new List<KeyValuePair<string, string>>();
+        // a gun worked by remote control with no weapon in hand (Advanced Warfare's cargo ship railgun): "remote_gun"
+        // gives the remote_state reading, a weapon that must be loaded in the level (the reading alone is a general
+        // flag) and the feel
+        public int RemoteValue = 0;
+        public int HandsMask = 0, HandsValue = 0; // optional hands_only: these remote_state bits mean on_turret is not a gun
+        public int GunMask = 0;                  // optional gun_in_use: any of these remote_state bits means a mounted gun
+        public int RemoteMask = -1;             // optional "mask": only these bits of remote_state are compared
+        public string RemoteWeapon = null, RemoteFeel = null;
+        // a whole feel for a vehicle's built-in guns by vehicle_gun reading, where the vehicle fires two guns from the two triggers
+        // (Black Ops' armoured river boat, 0xb600b6: R2 machine gun, L2 rockets); "vehicle_gun_feels".
+        // Not by seat: the SR-71 operator screen can share the boat's seat number (5)
+        public Dictionary<long, string> VehicleGunFeels = new Dictionary<long, string>();
+        // the feel held while the profile's in_menu reads non-zero (main and pause menus), instead of handing the
+        // controller back to the user's DSX profile (used by Black Ops)
+        public string MenuFeel = null;
+        public Dictionary<int, string> ClassMap = new Dictionary<int, string>(), FireMap = new Dictionary<int, string>(), VehicleMap = new Dictionary<int, string>();
         // For games whose weapon_class field is the weapon's name (WWII keeps no numeric class the program can
         // reach): name prefix -> category or fire type; the longest matching prefix wins
         public List<KeyValuePair<string, string>> ClassNames = new List<KeyValuePair<string, string>>(), FireNames = new List<KeyValuePair<string, string>>();
@@ -626,7 +737,7 @@ namespace CoDTriggers
         // slot in use is the first whose "weapon" reads non-zero
         public long SlotFirst = 0, SlotStride = 0;
         public int SlotCount = 0;
-        public static readonly string[] FieldNames = { "weapon", "weapon_def", "weapon_class", "fire_type", "ads", "clip", "in_game", "in_vehicle", "in_menu", "on_turret", "on_remote_gun" };
+        public static readonly string[] FieldNames = { "weapon", "weapon_def", "weapon_class", "fire_type", "ads", "clip", "in_game", "in_vehicle", "in_menu", "on_turret", "on_remote_gun", "on_mounted_gun", "vehicle", "vehicle_type", "vehicle_seat", "game_clock", "remote_state", "weapon_name", "vehicle_gun", "vehicle_ent", "vehicle_def", "vehicle_gun_name" };
 
         /// <summary>Ready to read: switched on and the one required value (the weapon's class) mapped.</summary>
         public bool ByName { get { Field f; return Fields.TryGetValue("weapon_class", out f) && f.Type == "name"; } }
@@ -715,12 +826,131 @@ namespace CoDTriggers
             }
             if (d.TryGetValue("controller_bridge", out v) && v != null) p.Bridge = BridgeLayout.FromJson(v, w + ": controller_bridge");
             p.ClassMap = Map(d, "weapon_class_values", w, Logic.Categories);
+            p.VehicleMap = Map(d, "vehicle_type_values", w, Logic.VehicleKinds);
+            if (d.TryGetValue("vehicle_buttons", out v) && v != null) p.Buttons = VehicleButtons.FromJson(v, w + ".vehicle_buttons");
+            if (p.Buttons != null && (!p.Fields.ContainsKey("vehicle_type") || !p.Fields.ContainsKey("game_clock") || !p.Fields.ContainsKey("on_turret")))
+                throw new Exception(w + ".vehicle_buttons needs on_turret, vehicle_type and game_clock mapped");
+            if (d.TryGetValue("remote_gun", out v) && v != null)
+            {
+                var m = v as Dictionary<string, object>;
+                if (m == null || !m.ContainsKey("value") || !m.ContainsKey("level_weapon") || !m.ContainsKey("feel") || !p.Fields.ContainsKey("remote_state") || !p.Fields.ContainsKey("weapon"))
+                    throw new Exception(w + ".remote_gun needs value, level_weapon and feel, with remote_state and weapon mapped");
+                if (m.ContainsKey("mask")) p.RemoteMask = Convert.ToInt32(m["mask"]);
+                p.RemoteValue = Convert.ToInt32(m["value"]); p.RemoteWeapon = Convert.ToString(m["level_weapon"]); p.RemoteFeel = Convert.ToString(m["feel"]);
+                if (!Logic.DefaultFeels().ContainsKey(p.RemoteFeel)) throw new Exception(w + ".remote_gun.feel must name a feel");
+            }
+            if (d.TryGetValue("gun_in_use", out v) && v != null)
+            {
+                p.GunMask = Convert.ToInt32(v);
+                if (p.GunMask == 0 || !p.Fields.ContainsKey("remote_state") || !p.Fields.ContainsKey("weapon"))
+                    throw new Exception(w + ".gun_in_use needs a mask (not 0), with remote_state and weapon mapped");
+            }
+            if (d.TryGetValue("hands_only", out v) && v != null)
+            {
+                var m = v as Dictionary<string, object>;
+                if (m == null || !m.ContainsKey("mask") || !m.ContainsKey("value") || Convert.ToInt32(m["mask"]) == 0
+                    || !p.Fields.ContainsKey("remote_state") || !p.Fields.ContainsKey("on_turret") || !p.Fields.ContainsKey("weapon"))
+                    throw new Exception(w + ".hands_only needs a mask (not 0) and a value, with remote_state, on_turret and weapon mapped");
+                p.HandsMask = Convert.ToInt32(m["mask"]); p.HandsValue = Convert.ToInt32(m["value"]);
+            }
+            if (d.TryGetValue("vehicle_level_feels", out v) && v != null)
+            {
+                var m = v as Dictionary<string, object>;
+                if (m == null || !p.Fields.ContainsKey("in_vehicle")) throw new Exception(w + ".vehicle_level_feels: weapon names naming feels, with in_vehicle mapped");
+                foreach (var kv in m)
+                {
+                    string feel = kv.Value as string;
+                    if (feel == null || !Logic.DefaultFeels().ContainsKey(feel)) throw new Exception(w + ".vehicle_level_feels." + kv.Key + " must name a feel");
+                    p.VehicleLevelFeels.Add(new KeyValuePair<string, string>(kv.Key, feel));
+                }
+            }
+            if (d.TryGetValue("vehicle_without_weapon", out v)) p.VehicleWithoutWeapon = Convert.ToBoolean(v);
+            if (p.VehicleWithoutWeapon && !p.Fields.ContainsKey("weapon")) throw new Exception(w + ".vehicle_without_weapon needs weapon mapped");
+            if (d.TryGetValue("menu_values", out v)) foreach (object o in (System.Collections.IEnumerable)v) p.MenuValues.Add(Convert.ToInt32(o));
+            if (d.TryGetValue("mounted_level_feels", out v))
+            {
+                foreach (var kv in (Dictionary<string, object>)v)
+                {
+                    string feel = Convert.ToString(kv.Value);
+                    if (!Logic.DefaultFeels().ContainsKey(feel)) throw new Exception(w + ".mounted_level_feels: unknown feel " + feel);
+                    p.MountedLevelFeels.Add(new KeyValuePair<string, string>(kv.Key, feel));
+                }
+                if (!p.Fields.ContainsKey("on_turret")) throw new Exception(w + ".mounted_level_feels needs on_turret mapped");
+            }
+            if (d.TryGetValue("script_gun", out v) && v != null)
+            {
+                var m = v as Dictionary<string, object>;
+                foreach (string k in new[] { "table", "row_bytes", "rows", "name", "level_weapon", "feels" })
+                    if (m == null || !m.ContainsKey(k)) throw new Exception(w + ".script_gun needs " + k);
+                p.ScriptTable = Convert.ToInt64(Convert.ToString(m["table"]), 16);
+                p.ScriptStride = Convert.ToInt32(m["row_bytes"]); p.ScriptRows = Convert.ToInt32(m["rows"]);
+                p.ScriptName = Convert.ToUInt32(Convert.ToString(m["name"]), 16);
+                p.ScriptWeapon = Convert.ToString(m["level_weapon"]);
+                p.ScriptFeels = Names(m, "feels", w + ".script_gun");
+                foreach (string n in p.ScriptFeels) if (!Logic.DefaultFeels().ContainsKey(n)) throw new Exception(w + ".script_gun.feels: unknown feel " + n);
+                if (p.ScriptStride < 12 || p.ScriptStride > 64 || p.ScriptRows < 1 || p.ScriptRows > 200000 || p.ScriptTable <= 0) throw new Exception(w + ".script_gun: table out of range");
+                if (!p.Fields.ContainsKey("on_turret")) throw new Exception(w + ".script_gun needs on_turret mapped");
+            }
+            if (d.ContainsKey("auto_classes"))
+            {
+                p.AutoClasses = Names(d, "auto_classes", w);
+                foreach (string n in p.AutoClasses) if (n != "pistol" && n != "shotgun") throw new Exception(w + ".auto_classes takes pistol and shotgun only");
+            }
+            if (d.ContainsKey("turret_is_vehicle_levels"))
+            {
+                p.TurretIsVehicle = Names(d, "turret_is_vehicle_levels", w);
+                if (!p.Fields.ContainsKey("on_turret") || !p.Fields.ContainsKey("weapon")) throw new Exception(w + ".turret_is_vehicle_levels needs on_turret and weapon mapped");
+            }
+            if (d.ContainsKey("menu_feel"))
+            {
+                p.MenuFeel = d["menu_feel"] as string;
+                if (p.MenuFeel == null || !Logic.DefaultFeels().ContainsKey(p.MenuFeel)) throw new Exception(w + ".menu_feel must name a feel");
+            }
+            if (d.ContainsKey("vehicle_gun_feels"))
+            {
+                var m = d["vehicle_gun_feels"] as Dictionary<string, object>;
+                if (m == null) throw new Exception(w + ".vehicle_gun_feels must be an object");
+                var feels = Logic.DefaultFeels();
+                foreach (var kv in m)
+                {
+                    long reading; string feel = kv.Value as string;
+                    if (!long.TryParse(kv.Key, out reading) || feel == null || !feels.ContainsKey(feel)) throw new Exception(w + ".vehicle_gun_feels: vehicle_gun readings naming feels");
+                    p.VehicleGunFeels[reading] = feel;
+                }
+            }
+            if (d.ContainsKey("vehicle_gun_names"))
+            {
+                var m = d["vehicle_gun_names"] as Dictionary<string, object>;
+                if (m == null) throw new Exception(w + ".vehicle_gun_names must be an object");
+                foreach (var kv in m)
+                {
+                    var arr = kv.Value as System.Collections.ArrayList;
+                    if (arr == null || Array.IndexOf(Logic.Categories, kv.Key) < 0) throw new Exception(w + ".vehicle_gun_names: weapon categories, each a list of texts");
+                    foreach (object o in arr)
+                    {
+                        string t = o as string;
+                        if (string.IsNullOrEmpty(t)) throw new Exception(w + ".vehicle_gun_names: each text must be a non-empty string");
+                        p.VehicleGunNames.Add(new KeyValuePair<string, string>(t, kv.Key));
+                    }
+                }
+            }
+            if (d.ContainsKey("vehicle_gun_match"))
+            {
+                var arr = d["vehicle_gun_match"] as System.Collections.ArrayList;
+                if (arr == null) throw new Exception(w + ".vehicle_gun_match must be a list of numbers");
+                foreach (object o in arr) p.VehicleGunMatch.Add(Convert.ToInt64(o, CultureInfo.InvariantCulture));
+            }
+            if (d.ContainsKey("vehicle_gun_kind"))
+            {
+                p.VehicleGunKind = d["vehicle_gun_kind"] as string;
+                if (p.VehicleGunKind == null || Array.IndexOf(Logic.Categories, p.VehicleGunKind) < 0) throw new Exception(w + ".vehicle_gun_kind must be one of the weapon categories");
+            }
             p.FireMap = Map(d, "fire_type_values", w, Logic.FireTypes);
             p.ClassNames = NameMap(d, "weapon_class_names", w, Logic.Categories);
             p.FireNames = NameMap(d, "fire_type_names", w, Logic.FireTypes);
             foreach (var kv in p.Fields)
-                if (kv.Value.Type == "name" && kv.Key != "weapon_class")
-                    throw new Exception(w + ": only weapon_class may be read as a name (fire_type_names use the same name)");
+                if (kv.Value.Type == "name" && kv.Key != "weapon_class" && kv.Key != "weapon_name")
+                    throw new Exception(w + ": only weapon_class or weapon_name may be read as a name (fire_type_names use the same name)");
             if (p.ByName && p.ClassMap.Count > 0) throw new Exception(w + ": a weapon_class read as a name uses weapon_class_names, not weapon_class_values");
             return p;
         }
@@ -909,7 +1139,42 @@ namespace CoDTriggers
         // Weapon categories a profile's weapon_class_values may name, and fire types for fire_type_values
         // "turret": a mounted gun held as a weapon (MW2 Campaign Remastered's minigun_laatpv_player, class 8); it gets
         // the machine-gun feel with its magazine ignored, since mounted guns read 0 there
-        public static readonly string[] Categories = { "rifle", "mg", "smg", "shotgun", "pistol", "sniper", "launcher", "grenade", "melee", "none", "turret" };
+        // "cannon": a tank's main gun, one heavy shell per pull; normally reached through vehicle_type_values
+        public static readonly string[] Categories = { "rifle", "mg", "smg", "shotgun", "pistol", "sniper", "launcher", "grenade", "melee", "none", "turret", "cannon" };
+        public static readonly string[] VehicleKinds = { "cannon" };
+
+        /// <summary>remote_state shows the remote or fixed gun: the masked bits equal the profile's value.</summary>
+        public static bool RemoteOn(double state, int mask, int value)
+        {
+            return !double.IsNaN(state) && state >= int.MinValue && state <= int.MaxValue && ((int)state & mask) == value;
+        }
+
+        /// <summary>The weapon flags show a mounted gun in use: a masked bit set, with no weapon in hand.</summary>
+        public static bool GunInUse(double state, int mask, double weapon)
+        {
+            return mask != 0 && weapon == 0 && !double.IsNaN(state) && state >= int.MinValue && state <= int.MaxValue && ((int)state & mask) != 0;
+        }
+
+        /// <summary>The second mounted-gun marker (on_mounted_gun): set, with no weapon in hand.</summary>
+        public static bool Mounted(double marker, double weapon) { return !double.IsNaN(marker) && marker != 0 && weapon == 0; }
+
+        /// <summary>On a mounted gun: "cannon" when the profile names the vehicle's type as one, else the MG feel.</summary>
+        public static string MountedKind(Dictionary<int, string> vehicleMap, double vehicleType)
+        {
+            string k;
+            return !double.IsNaN(vehicleType) && vehicleMap.TryGetValue((int)vehicleType, out k) ? k : "mg";
+        }
+        /// <summary>In a vehicle but not at its wheel (Black Ops: the boat's gunner seat, a helicopter's passenger seat).
+        /// The seat counts only while in a vehicle: it keeps its last value on foot.</summary>
+        public static bool Passenger(double inVehicle, double seat)
+        {
+            return !double.IsNaN(inVehicle) && inVehicle != 0 && !double.IsNaN(seat) && seat != 0;
+        }
+        /// <summary>At the wheel: in a vehicle, not a passenger and, where the profile asks, with no weapon in hand.</summary>
+        public static bool Driving(double inVehicle, bool passenger, bool withoutWeapon, double weapon)
+        {
+            return !double.IsNaN(inVehicle) && inVehicle != 0 && !passenger && !(withoutWeapon && !double.IsNaN(weapon) && weapon != 0);
+        }
         public static readonly string[] FireTypes = { "auto", "semi", "burst", "charge" };
 
         /// <summary>Category (from weapon_class) and fire type -> the feel's base name.</summary>
@@ -957,12 +1222,33 @@ namespace CoDTriggers
             return best;
         }
 
+        /// <summary>The category whose text appears anywhere in the gun's name, or null.</summary>
+        public static string ByPart(List<KeyValuePair<string, string>> list, string name)
+        {
+            if (name == null || list == null) return null;
+            foreach (var kv in list)
+                if (name.IndexOf(kv.Key, StringComparison.OrdinalIgnoreCase) >= 0) return kv.Value;
+            return null;
+        }
+
+        public static bool MenuOpen(double value, HashSet<int> menuValues)
+        {
+            if (double.IsNaN(value) || value == 0) return false;
+            return menuValues.Count == 0 || menuValues.Contains((int)value);
+        }
+
+        /// <summary>The category a gun's feel is looked up by: an automatic pistol or shotgun counts as an SMG where the profile says so.</summary>
+        public static string Category(string cat, string fire, string[] autoClasses)
+        {
+            return fire == "auto" && Array.IndexOf(autoClasses, cat) >= 0 ? "smg" : cat;
+        }
+
         public static string Kind(string cat, string fire)
         {
             if (cat == null) return null;
             switch (cat)
             {
-                case "shotgun": case "pistol": case "sniper": case "launcher": case "grenade": case "melee": case "none": return cat;
+                case "shotgun": case "pistol": case "sniper": case "launcher": case "grenade": case "melee": case "none": case "cannon": return cat;
             }
             // rifles, machine guns and SMGs: the fire type decides, else their usual one
             if (fire == "semi") return "semi";
@@ -996,14 +1282,22 @@ namespace CoDTriggers
             d["pistol"] = f(aim, new object[] { "WEAPON", 2, 5, 8 });
             d["shotgun"] = f(aim, new object[] { "WEAPON", 2, 6, 8 });
             d["sniper"] = f(aimHeavy, new object[] { "WEAPON", 2, 7, 8 });
+            // a tank's main gun: the longest, heaviest break WEAPON allows (sniper: 2 to 7)
+            d["cannon"] = f(aim, new object[] { "WEAPON", 2, 8, 8 });
+            // a fixed sniper rifle that is always scoped (Modern Warfare 3): nothing to aim with, so L2 is slack
+            d["sniper_fixed"] = f(off, new object[] { "WEAPON", 2, 7, 8 });
             d["launcher"] = f(aimHeavy, new object[] { "FEEDBACK", 2, 8 });
             d["grenade"] = f(off, new object[] { "FEEDBACK", 2, 6 });
             d["none"] = f(off, off);
+            // a vehicle firing a machine gun from R2 and rockets from L2 (Black Ops' armoured river boat)
+            d["mg_rockets"] = f(new object[] { "FEEDBACK", 2, 8 }, new object[] { "VIBRATION", 2, 8, 14 });
+            // the other way round (Advanced Warfare's jet): missiles on R2, the machine gun on L2
+            d["rockets_mg"] = f(new object[] { "VIBRATION", 2, 8, 14 }, new object[] { "FEEDBACK", 2, 8 });
             d["empty"] = f(aim, off);
             // Driving (tuned in Black Ops' Cuba car escape): throttle resistance building through the
             // R2 pull, and a firm brake on L2
             d["drive"] = f(new object[] { "FEEDBACK", 3, 8 }, new object[] { "SLOPE_FEEDBACK", 2, 9, 3, 8 });
-            foreach (string k in new[] { "auto", "burst", "semi", "pistol", "shotgun", "sniper", "launcher", "grenade", "empty" })
+            foreach (string k in new[] { "auto", "burst", "semi", "pistol", "shotgun", "sniper", "cannon", "launcher", "grenade", "empty" })
             {
                 // aiming down sights: L2 keeps a firm hold while held (it sits fully pressed, so the feel is light
                 // compared with the pull in)
@@ -1446,6 +1740,72 @@ namespace CoDTriggers
             return Logic.EndsWithMode(Encoding.ASCII.GetString(s, 0, end), Current.ModeSuffix);
         }
 
+        readonly Dictionary<string, bool> levelSeen = new Dictionary<string, bool>();
+        readonly System.Diagnostics.Stopwatch levelAge = new System.Diagnostics.Stopwatch();
+
+        /// <summary>Whether the level's weapon table (the one weapon_class is read through, 64-bit games) holds a weapon
+        /// of exactly this name; looked up at most every 3 seconds.</summary>
+        public bool LevelHasWeapon(string name)
+        {
+            if (!levelAge.IsRunning || levelAge.ElapsedMilliseconds >= 3000) { levelSeen.Clear(); levelAge.Restart(); }
+            bool levelHas;
+            if (levelSeen.TryGetValue(name, out levelHas)) return levelHas;
+            levelSeen[name] = false;
+            Field f;
+            long addr;
+            if (Current == null || Current.Bits != 64 || !Current.Fields.TryGetValue("weapon_class", out f) || f.IndexStride != 8 || !starts.TryGetValue("weapon_class", out addr)) return false;
+            byte[] table = Read(addr, 256 * 8);
+            if (table == null) return false;
+            byte[] want = Encoding.ASCII.GetBytes(name + "\0");
+            for (int i = 1; i < 256 && !levelHas; i++)
+            {
+                long def = BitConverter.ToInt64(table, i * 8);
+                byte[] p = def == 0 ? null : Read(def, 8);
+                byte[] s = p == null ? null : Read(BitConverter.ToInt64(p, 0), want.Length);
+                if (s == null) continue;
+                levelHas = true;
+                for (int j = 0; j < want.Length; j++) if (s[j] != want[j]) { levelHas = false; break; }
+            }
+            levelSeen[name] = levelHas;
+            return levelHas;
+        }
+
+        long scriptRow = 0;
+        readonly Stopwatch scriptLook = new Stopwatch();
+
+        /// <summary>The first row of a script variable table whose low 24 bits at +8 are the wanted name and type, or -1;
+        /// two different rows with that name count as not found (no guessing).</summary>
+        public static int ScriptRow(byte[] table, int stride, uint name)
+        {
+            int found = -1;
+            for (int i = 0; (i + 1) * stride <= table.Length; i++)
+                if ((BitConverter.ToUInt32(table, i * stride + 8) & 0xFFFFFF) == name) { if (found >= 0) return -1; found = i; }
+            return found;
+        }
+
+        /// <summary>The feel of the gun the level's script has picked (the profile's script_gun), or null. The variable's
+        /// row moves when a level loads, so it is found by name, at most every 3 s, then checked at each read.</summary>
+        public string ScriptGunFeel(Profile p)
+        {
+            if (p.ScriptWeapon == null || !LevelHasWeapon(p.ScriptWeapon)) { scriptRow = 0; return null; }
+            byte[] r = scriptRow == 0 ? null : Read(scriptRow, 12);
+            if (r == null || (BitConverter.ToUInt32(r, 8) & 0xFFFFFF) != p.ScriptName)
+            {
+                scriptRow = 0;
+                if (scriptLook.IsRunning && scriptLook.ElapsedMilliseconds < 3000) return null;
+                scriptLook.Restart();
+                long start = starts["on_turret"] - p.Fields["on_turret"].ModuleOffset + p.ScriptTable;
+                byte[] t = Read(start, p.ScriptStride * p.ScriptRows);
+                int row = t == null ? -1 : ScriptRow(t, p.ScriptStride, p.ScriptName);
+                if (row < 0) return null;
+                scriptRow = start + (long)row * p.ScriptStride;
+                r = Read(scriptRow, 12);
+                if (r == null) return null;
+            }
+            int n = BitConverter.ToInt32(r, 0);
+            return n >= 0 && n < p.ScriptFeels.Length ? p.ScriptFeels[n] : null;
+        }
+
         /// <summary>A field read as a name (a plain pointer chain to a NUL-terminated ASCII string of up to 63
         /// characters), or null when unreadable, empty or not printable.</summary>
         public string NameOf(string name)
@@ -1457,6 +1817,15 @@ namespace CoDTriggers
             {
                 long at = Locate(name, f, addr);
                 return at == 0 ? null : NameAt(f, at + f.FindThen);
+            }
+            if (f.IndexField != null)
+            {
+                double ix = Value(f.IndexField);
+                if (double.IsNaN(ix)) return null;
+                long i = (long)ix;
+                if (f.IndexMask >= 0) i &= f.IndexMask;
+                if (i < 0 || i > 0xFFFF) return null;
+                addr += i * f.IndexStride;
             }
             return NameAt(f, addr);
         }
@@ -1492,6 +1861,29 @@ namespace CoDTriggers
             if (hit < 0) return 0;
             found[name] = start + hit;
             return start + hit;
+        }
+
+        /// <summary>The weapon's name through "weapon_name", a whole-number field holding the address of its text; used
+        /// to give single weapons another category than their class (Black Ops: vorkuta_knife_sp is a rifle by class).</summary>
+        public string WeaponText()
+        {
+            Field f;
+            if (Current != null && Current.Fields.TryGetValue("weapon_name", out f) && f.Type == "name") return NameOf("weapon_name");
+            double v = Value("weapon_name");
+            if (double.IsNaN(v) || v == 0) return null;
+            return Logic.AsciiName(Read((uint)(int)v, 64));
+        }
+
+        /// <summary>The name of the gun built into the vehicle the player is on: "vehicle_gun_name" is the text's place
+        /// in the first vehicle definition, stepped by its index; null when the vehicle has no gun of its own.</summary>
+        public string VehicleGunText()
+        {
+            Field f;
+            long addr;
+            if (Current == null || !Current.Fields.TryGetValue("vehicle_gun_name", out f) || f.IndexField == null || !starts.TryGetValue("vehicle_gun_name", out addr)) return null;
+            double ix = Value(f.IndexField);
+            if (double.IsNaN(ix) || ix < 0 || ix > 0xFFFF) return null;
+            return Logic.AsciiName(Read(addr + (long)ix * f.IndexStride, 64));
         }
 
         string NameAt(Field f, long addr)
@@ -1568,7 +1960,8 @@ namespace CoDTriggers
             if (b == null) return double.NaN;
             if (f.Type == "u8") return b[0];
             if (f.Type == "f32") return BitConverter.ToSingle(b, 0);
-            return BitConverter.ToInt32(b, 0);
+            int whole = BitConverter.ToInt32(b, 0);
+            return f.HasNone && whole == f.NoneValue ? 0 : whole;
         }
 
         public bool Alive()
@@ -1586,7 +1979,7 @@ namespace CoDTriggers
 
     static class Program
     {
-        const string Version = "1.0.0";
+        const string Version = "1.1.0";
         static UdpClient udp = null;
         static Config cfg;
         static volatile bool stop = false, sending = false;
@@ -1800,7 +2193,7 @@ namespace CoDTriggers
                 // and (inside the bridge) only while that game's window is in front
                 if (!watching && pr.Bridge != null)
                 {
-                    if (bridge == null) { bridge = new Bridge(); bridge.Start(); Console.WriteLine("Controller bridge on for " + pr.Name + ": your pad is pressed as its keys and mouse while its window is in front."); }
+                    if (bridge == null) { bridge = new Bridge(); bridge.Start(); Console.WriteLine("Controller bridge on for " + pr.Name + ": it works the menus from your pad while the game's window is in front."); }
                     bridge.Target(pr.Bridge, game.Pid);
                 }
                 else if (bridge != null) bridge.Clear();
@@ -1833,10 +2226,14 @@ namespace CoDTriggers
                 }
                 if (!double.IsNaN(wc)) pr.ClassMap.TryGetValue((int)wc, out cat);
                 if (!double.IsNaN(ft)) pr.FireMap.TryGetValue((int)ft, out fire);
+                if (!pr.ByName && cat != null && pr.ClassNames.Count > 0) cat = Logic.ByName(pr.ClassNames, game.WeaponText()) ?? cat;
+                // single weapons whose fire type the game's own value gets wrong
+                if (!pr.ByName && cat != null && pr.FireNames.Count > 0) fire = Logic.ByName(pr.FireNames, game.WeaponText()) ?? fire;
+                cat = Logic.Category(cat, fire, pr.AutoClasses);
                 bool inGame = !pr.Fields.ContainsKey("in_game") || (!double.IsNaN(ig) && ig != 0);
                 // a menu open (pause, options): the bridge switches to its menu buttons and the triggers go slack
                 double im = game.Value("in_menu");
-                bool inMenu = !double.IsNaN(im) && im != 0;
+                bool inMenu = Logic.MenuOpen(im, pr.MenuValues);
                 // no weapon in hand (front-end screens, the difficulty screen, the death screen, scripted walks): the
                 // bridge keeps the gameplay keys (movement must never stop) and adds Enter and the arrows; Circle stays
                 // crouch, so it never opens the pause menu
@@ -1850,24 +2247,78 @@ namespace CoDTriggers
                 if (bridge != null) { bridge.Menu = inMenu || frontEnd; bridge.SoftMenu = !inMenu && noWeapon; }
                 if (inMenu) inGame = false;
                 double iv = game.Value("in_vehicle");
-                bool driving = !double.IsNaN(iv) && iv != 0;
+                // a passenger gets the feel of the weapon in hand (the boat's gun reads as an M60), or none without one
+                // (a cutscene in a helicopter), never the driving feel; a gunner's magazine is ignored
+                bool passenger = Logic.Passenger(iv, game.Value("vehicle_seat"));
+                bool driving = Logic.Driving(iv, passenger, pr.VehicleWithoutWeapon, wslot);
+                double vg = game.Value("vehicle_gun");
+                string namedGun = passenger && cat == null && !double.IsNaN(vg) && vg != 0 && pr.VehicleGunNames.Count > 0
+                    ? Logic.ByPart(pr.VehicleGunNames, game.VehicleGunText()) : null;
+                if (namedGun != null) { cat = namedGun; fire = "auto"; }
+                if (passenger && cat == null && pr.VehicleGunKind != null && !double.IsNaN(vg) && vg != 0
+                    && (pr.VehicleGunMatch.Count == 0 || pr.VehicleGunMatch.Contains((long)vg))) { cat = pr.VehicleGunKind; fire = "semi"; }
+                string gunFeel = null;
+                // vg is the vehicle_gun reading
+                if (passenger && !double.IsNaN(vg) && vg != 0 && !double.IsNaN(wslot) && wslot == 0)
+                    pr.VehicleGunFeels.TryGetValue((long)vg, out gunFeel);
                 // on a mounted gun (Black Ops II: the player holds no weapon there and in_vehicle reads as for a car):
                 // the machine-gun feel, never the driving feel, and no magazine (turrets have none to empty)
                 double ot = game.Value("on_turret");
                 double rg = game.Value("on_remote_gun");     // a remote-controlled gun (Ghosts' A-10 strafe run)
-                bool turret = (!double.IsNaN(ot) && ot != 0) || (!double.IsNaN(rg) && rg != 0) || cat == "turret";
-                if (turret) { driving = false; cat = "mg"; fire = "auto"; }
+                // a real mounted gun by a second marker, counted only with no weapon in hand (Modern Warfare 3, where on_turret
+                // means attached to something: the AC-130, the mortar, the bike). It always has the machine-gun feel
+                bool mounted = Logic.Mounted(game.Value("on_mounted_gun"), wslot);
+                bool turret = mounted || (!double.IsNaN(ot) && ot != 0) || (!double.IsNaN(rg) && rg != 0) || cat == "turret";
+                // the weapon flags' gun bit, except on the remote_gun, which has its own feel below
+                double rs = game.Value("remote_state");
+                if (!turret && Logic.GunInUse(rs, pr.GunMask, wslot)
+                    && !(pr.RemoteFeel != null && Logic.RemoteOn(rs, pr.RemoteMask, pr.RemoteValue) && game.LevelHasWeapon(pr.RemoteWeapon))) turret = true;
+                if (turret && !mounted && !double.IsNaN(wslot) && wslot == 0 && Array.Exists(pr.TurretIsVehicle, n => game.LevelHasWeapon(n))) { turret = false; driving = true; }
+                // attached to something with the weapons put away and no gun in use (a scripted scene): slack, not a gun
+                if (turret && !mounted && wslot == 0 && pr.HandsMask != 0 && Logic.RemoteOn(game.Value("remote_state"), pr.HandsMask, pr.HandsValue)) { turret = false; cat = "none"; }
+                if (turret) { driving = false; cat = Logic.MountedKind(pr.VehicleMap, !double.IsNaN(ot) && ot != 0 ? game.Value("vehicle_type") : double.NaN); fire = "auto"; }
                 int l2 = Pad.LeftTrigger();
                 bool aiming = !double.IsNaN(ads) ? ads > 0.5 : (cfg.XInputAim && l2 > cfg.L2Threshold);
-                int ammo = turret || double.IsNaN(clip) ? -1 : (int)clip;
+                int ammo = turret || passenger || double.IsNaN(clip) ? -1 : (int)clip;
                 // an empty magazine counts only once it has read 0 for 150 ms: some games blink the value while
                 // paused or switching, and a slack R2 for one frame would be felt as a glitch
                 if (ammo == 0) { if (!emptySince.IsRunning) emptySince.Restart(); if (emptySince.ElapsedMilliseconds < 150) ammo = -1; }
                 else emptySince.Reset();
                 string state = inGame && driving ? "drive" : Logic.StateName(inGame, Logic.Kind(cat, fire), aiming, ammo);
+                // Black Ops: the main menu firm, the pause menu slack. The main menu has no weapon in
+                // hand (no level loaded); a pause menu inside a level keeps the weapon. Black Ops also reads as paused
+                // when it is not the window in front, so a level left in the background is slack too, and
+                // no in-front check is needed
+                if (gunFeel != null && inGame) state = gunFeel;
+                if (driving && inGame)
+                    foreach (var lf in pr.VehicleLevelFeels) if (game.LevelHasWeapon(lf.Key)) { state = lf.Value; break; }
+                if (turret && !mounted && inGame)
+                    foreach (var lf in pr.MountedLevelFeels) if (game.LevelHasWeapon(lf.Key)) { state = aiming && cfg.Feels.ContainsKey(lf.Value + "_ads") ? lf.Value + "_ads" : lf.Value; break; }
+                if (turret && !mounted && inGame && pr.ScriptWeapon != null)
+                {
+                    string sf = game.ScriptGunFeel(pr);
+                    if (sf != null) state = aiming && cfg.Feels.ContainsKey(sf + "_ads") ? sf + "_ads" : sf;
+                }
+                if (pr.RemoteFeel != null && inGame && !turret && !driving && !double.IsNaN(wslot) && wslot == 0
+                    && Logic.RemoteOn(game.Value("remote_state"), pr.RemoteMask, pr.RemoteValue) && game.LevelHasWeapon(pr.RemoteWeapon))
+                    state = aiming && cfg.Feels.ContainsKey(pr.RemoteFeel + "_ads") ? pr.RemoteFeel + "_ads" : pr.RemoteFeel;
+                if (pr.Buttons != null)
+                {
+                    XInputState ps;
+                    bool padRead = Pad.State(out ps);
+                    string bf = pr.Buttons.Update(turret && game.Value("vehicle_type") == pr.Buttons.Type, game.Value("game_clock"), padRead, ps.Buttons, since.ElapsedMilliseconds);
+                    if (bf != null && inGame) state = aiming && cfg.Feels.ContainsKey(bf + "_ads") ? bf + "_ads" : bf;
+                }
+                if (inMenu && pr.MenuFeel != null)
+                    state = !double.IsNaN(wslot) && wslot != 0 ? "none" : pr.MenuFeel;
+                // and with such a profile nothing is handed back to the DSX profile while the game runs: whatever
+                // CoDTriggers cannot place (cutscenes, loading, the main menu) gets this feel, the
+                // base state in Black Ops
+                if (state == "unknown" && pr.MenuFeel != null) state = pr.MenuFeel;
                 if ((watching || playSeconds > 0) && state != current)
-                    Console.WriteLine(string.Format("{0,6:F2} s  class={1} fire={2} ads={3} clip={4} in_game={5} L2={6} -> {7}",
-                        since.Elapsed.TotalSeconds, pr.ByName ? (wname ?? "?") : wc.ToString(CultureInfo.InvariantCulture), ft, ads, clip, ig, l2, state));
+                    Console.WriteLine(string.Format("{0,6:F2} s  class={1} fire={2} ads={3} clip={4} in_game={5} L2={6} weapon={8} menu={9} front={10} vehicle_gun={11} -> {7}",
+                        since.Elapsed.TotalSeconds, pr.ByName ? (wname ?? "?") : wc.ToString(CultureInfo.InvariantCulture), ft, ads, clip, ig, l2, state,
+                        wslot, im, Bridge.GameInFront(game.Pid), passenger ? (game.VehicleGunText() ?? "-") : "-"));
                 if (state != current || resend.Elapsed.TotalSeconds >= cfg.ResendSeconds)
                 {
                     if (!watching)
@@ -1901,7 +2352,7 @@ namespace CoDTriggers
             foreach (var kv in c.Feels) { try { Logic.Packet(c, kv.Key, 0); } catch (Exception) { allValid = false; } }
             check("every default feel is a DSX 3 mode within its ranges", allValid);
             bool covered = true;
-            foreach (string k in new[] { "auto", "burst", "semi", "pistol", "shotgun", "sniper", "launcher", "grenade", "none", "empty" })
+            foreach (string k in new[] { "auto", "burst", "semi", "pistol", "shotgun", "sniper", "cannon", "launcher", "grenade", "none", "empty" })
                 covered &= c.Feels.ContainsKey(k) && (k == "none" || c.Feels.ContainsKey(k + "_ads"));
             covered &= c.Feels.ContainsKey("drive");
             check("every state the logic can produce has a feel", covered);
@@ -2017,6 +2468,100 @@ namespace CoDTriggers
             var bo2p = profiles.Find(p => p.Id == "bo2");
             check("Black Ops II: a turret value and a vehicle value are mapped (the turret wins over the car)",
                 bo2p != null && bo2p.Fields.ContainsKey("on_turret") && bo2p.Fields.ContainsKey("in_vehicle") && bo2p.Fields.ContainsKey("clip") && bo2p.Fields["clip"].MatchField == null);
+            var bo1p = profiles.Find(p => p.Id == "bo1");
+            check("Black Ops: a vehicle's passenger or gunner is not driving; a seat left over on foot counts for nothing",
+                bo1p != null && bo1p.Fields.ContainsKey("vehicle_seat") && Logic.Passenger(1, 5) && !Logic.Passenger(1, 0)
+                && !Logic.Passenger(0, 5) && !Logic.Passenger(1, double.NaN));
+            check("Black Ops: the main menu holds both triggers firm (the driving feel)",
+                bo1p != null && bo1p.MenuFeel == "drive" && bo1p.Fields.ContainsKey("in_menu"));
+            check("Black Ops: a menu-only bridge (right stick cursor only: no R2 click, no menu buttons of its own)",
+                bo1p != null && bo1p.Bridge != null && bo1p.Bridge.MenuOnly && bo1p.Bridge.R2 == null && bo1p.Bridge.L2 == null && Array.TrueForAll(bo1p.Bridge.MenuTap, t => t == null));
+            string boatFeel;
+            check("Black Ops: the armoured boat (not the SR-71 operator screen) fires the machine gun on R2 and rockets on L2",
+                bo1p != null && bo1p.VehicleGunFeels.Count == 1 && bo1p.VehicleGunFeels.TryGetValue(0xb600b6, out boatFeel) && boatFeel == "mg_rockets"
+                && Logic.DefaultFeels()["mg_rockets"][0][0].Equals("FEEDBACK") && Logic.DefaultFeels()["mg_rockets"][1][0].Equals("VIBRATION"));
+            check("Black Ops: the motorcycle's built-in gun is a shotgun",
+                bo1p != null && bo1p.VehicleGunKind == "shotgun" && bo1p.Fields.ContainsKey("vehicle_gun") && Logic.Kind(bo1p.VehicleGunKind, "semi") == "shotgun"
+                && bo1p.VehicleGunMatch.Contains(0xe100e1) && !bo1p.VehicleGunMatch.Contains(0x130013));
+            check("Black Ops: a vehicle's own machine gun or minigun buzzes by its name; an unnamed gun is left alone",
+                bo1p != null && bo1p.Fields.ContainsKey("vehicle_gun_name") && bo1p.Fields.ContainsKey("vehicle_def") && bo1p.Fields.ContainsKey("vehicle_ent")
+                && Logic.Kind(Logic.ByPart(bo1p.VehicleGunNames, "gaz66_heavy_machinegun"), "auto") == "auto" && Logic.Kind(Logic.ByPart(bo1p.VehicleGunNames, "huey_minigun_gunner"), "auto") == "auto"
+                && Logic.ByPart(bo1p.VehicleGunNames, "motorcycle_shotgun") == null && Logic.ByPart(bo1p.VehicleGunNames, null) == null);
+            check("Black Ops: the Vorkuta knife is melee by name, other weapons keep their class",
+                bo1p != null && bo1p.Fields.ContainsKey("weapon_name") && Logic.ByName(bo1p.ClassNames, "vorkuta_knife_sp") == "melee"
+                && Logic.ByName(bo1p.ClassNames, "creek_knife_sp") == "melee" && Logic.ByName(bo1p.ClassNames, "rebirth_hatchet_sp") == "melee"
+                && Logic.ByName(bo1p.ClassNames, "karambit_knife_sp") == "melee" && Logic.ByName(bo1p.ClassNames, "rebirth_hands_sp") == "melee"
+                && Logic.ByName(bo1p.ClassNames, "interrogation_hands_sp") == "melee" && Logic.ByName(bo1p.ClassNames, "interrogation_hands_nosway_sp") == "melee" && Logic.ByName(bo1p.ClassNames, "ak47_sp") == null);
+            var mw3v = profiles.Find(p => p.Id == "mw3");
+            check("Modern Warfare 3: the harbour level's underwater bike gets the driving feel, not the turret's",
+                mw3v != null && mw3v.TurretIsVehicle.Length == 1 && mw3v.TurretIsVehicle[0] == "mp5_silencer_reflex_harbor" && mw3v.Fields.ContainsKey("on_turret"));
+            check("Modern Warfare 3: an automatic pistol (G18) or shotgun (AA-12) feels automatic, single-shot ones keep their own feel",
+                mw3v != null && Logic.Kind(Logic.Category("pistol", "auto", mw3v.AutoClasses), "auto") == "auto"
+                && Logic.Kind(Logic.Category("shotgun", "auto", mw3v.AutoClasses), "auto") == "auto"
+                && Logic.Kind(Logic.Category("pistol", "semi", mw3v.AutoClasses), "semi") == "pistol" && Logic.Kind(Logic.Category("shotgun", "semi", mw3v.AutoClasses), "semi") == "shotgun"
+                && Logic.Category("pistol", "auto", new string[0]) == "pistol");
+            check("Modern Warfare 3: the menu byte means a menu at 1, not at 0 or 2 (2 was seen in play)",
+                mw3v != null && Logic.MenuOpen(1, mw3v.MenuValues) && !Logic.MenuOpen(0, mw3v.MenuValues) && !Logic.MenuOpen(2, mw3v.MenuValues)
+                && Logic.MenuOpen(2, new HashSet<int>()) && !Logic.MenuOpen(double.NaN, mw3v.MenuValues));
+            check("Modern Warfare 3: the mortar level's mounted weapon gets the cannon feel",
+                mw3v != null && mw3v.MountedLevelFeels.Exists(k => k.Key == "m14ebr_scoped_silenced_warlord" && k.Value == "cannon"));
+            byte[] sv = new byte[4 * 24];
+            BitConverter.GetBytes(2).CopyTo(sv, 48); BitConverter.GetBytes(0x0106737Fu).CopyTo(sv, 56);
+            bool oneRow = GameReader.ScriptRow(sv, 24, 0x06737F) == 2 && GameReader.ScriptRow(sv, 24, 0x067380) == -1;
+            BitConverter.GetBytes(0x0006737Fu).CopyTo(sv, 8);
+            check("Modern Warfare 3: the AC-130's 105, 40 and 25 feel like a cannon, a launcher and a machine gun; its row is found by name, never guessed",
+                mw3v != null && string.Join(",", mw3v.ScriptFeels) == "cannon,launcher,auto" && mw3v.ScriptWeapon == "ac130_105mm" && mw3v.ScriptName == 0x06737F
+                && oneRow && GameReader.ScriptRow(sv, 24, 0x06737F) == -1);
+            check("Modern Warfare 3: a ground turret counts by its own marker, only with no weapon in hand",
+                mw3v != null && mw3v.Fields.ContainsKey("on_mounted_gun") && Logic.Mounted(0x57, 0) && !Logic.Mounted(0x57, 15) && !Logic.Mounted(0, 0)
+                && !Logic.Mounted(double.NaN, 0) && !Logic.Mounted(0x57, double.NaN));
+            check("Modern Warfare 3: the fixed, always-scoped sniper rifle has the sniper break on R2 and a slack L2",
+                mw3v != null && mw3v.RemoteFeel == "sniper_fixed" && mw3v.RemoteWeapon == "rsass_bipod_stand" && mw3v.Fields.ContainsKey("remote_state")
+                && Logic.RemoteOn(0x400a0, mw3v.RemoteMask, mw3v.RemoteValue) && Logic.RemoteOn(0x400b4, mw3v.RemoteMask, mw3v.RemoteValue)
+                && !Logic.RemoteOn(0x40080, mw3v.RemoteMask, mw3v.RemoteValue) && !Logic.RemoteOn(0x80, mw3v.RemoteMask, mw3v.RemoteValue) && !Logic.RemoteOn(double.NaN, mw3v.RemoteMask, mw3v.RemoteValue)
+                && !Logic.RemoteOn(0xa0, mw3v.RemoteMask, mw3v.RemoteValue)
+                && Logic.RemoteOn(0x20, -1, 0x20) && !Logic.RemoteOn(0x21, -1, 0x20)
+                && Convert.ToString(c.Feels["sniper_fixed"][0][0]) == "OFF" && Convert.ToString(c.Feels["sniper_fixed"][1][0]) == "WEAPON");
+            check("Modern Warfare 3: bare hands in a scripted scene are slack; the AC-130, mortar and ground turret keep their gun feel",
+                mw3v != null && mw3v.HandsMask != 0 && Logic.RemoteOn(0xa0, mw3v.HandsMask, mw3v.HandsValue) && Logic.RemoteOn(0x80, mw3v.HandsMask, mw3v.HandsValue)
+                && !Logic.RemoteOn(0x40000, mw3v.HandsMask, mw3v.HandsValue) && !Logic.RemoteOn(0x40080, mw3v.HandsMask, mw3v.HandsValue)
+                && !Logic.RemoteOn(0x400a0, mw3v.HandsMask, mw3v.HandsValue) && Logic.RemoteOn(0x800, mw3v.HandsMask, mw3v.HandsValue) && Logic.RemoteOn(0, mw3v.HandsMask, mw3v.HandsValue)
+                && !Logic.RemoteOn(double.NaN, mw3v.HandsMask, mw3v.HandsValue)
+                && Logic.StateName(true, Logic.Kind("none", null), false, -1) == "none");
+            check("Modern Warfare 3: any mounted gun counts by the weapon flags' gun bit, with no weapon in hand; bare hands and the bike do not",
+                mw3v != null && Logic.GunInUse(0x40080, mw3v.GunMask, 0) && Logic.GunInUse(0x40000, mw3v.GunMask, 0) && !Logic.GunInUse(0x40080, mw3v.GunMask, 15)
+                && !Logic.GunInUse(0xa0, mw3v.GunMask, 0) && !Logic.GunInUse(0x80, mw3v.GunMask, 0) && !Logic.GunInUse(0, mw3v.GunMask, 0)
+                && !Logic.GunInUse(double.NaN, mw3v.GunMask, 0) && !Logic.GunInUse(0x40080, 0, 0));
+            var awp = profiles.Find(p => p.Id == "aw");
+            check("Advanced Warfare: the fire type is the standard numbering (0 automatic, 1 semi, 3 burst)",
+                awp != null && awp.Fields["fire_type"].Chain.Length == 2 && awp.Fields["fire_type"].Chain[1] == 0x544
+                && awp.FireMap[0] == "auto" && awp.FireMap[1] == "semi" && awp.FireMap[3] == "burst");
+            check("Advanced Warfare: the cargo ship's railgun has the cannon feel",
+                awp != null && awp.RemoteFeel == "cannon" && awp.RemoteValue == 0x20 && awp.RemoteWeapon == "cargo_ship_missile_railgun" && awp.Fields.ContainsKey("remote_state"));
+            check("Advanced Warfare: the jet has the machine gun on L2 and missiles on R2",
+                awp != null && awp.VehicleLevelFeels.Count == 1 && awp.VehicleLevelFeels[0].Key == "sidewinder_atlas_jet" && awp.VehicleLevelFeels[0].Value == "rockets_mg"
+                && Convert.ToString(c.Feels["rockets_mg"][0][0]) == "VIBRATION" && Convert.ToString(c.Feels["rockets_mg"][1][0]) == "FEEDBACK");
+            check("Advanced Warfare: the vehicle flag is ignored with a weapon in hand (the mech suit); Black Ops keeps its own rule",
+                awp != null && awp.VehicleWithoutWeapon && bo1p != null && !bo1p.VehicleWithoutWeapon
+                && Logic.Driving(16, false, true, 0) && !Logic.Driving(16, false, true, 30) && Logic.Driving(1, false, false, 30) && !Logic.Driving(0, false, true, 0));
+            var vb = awp == null ? null : awp.Buttons;
+            bool vbOk = vb != null && vb.Feels["X"] == "auto" && vb.Feels["Y"] == "cannon" && vb.Feels["B"] == "semi";
+            if (vbOk)
+            {
+                long ms = 0; double ck = 1;
+                Func<bool, bool, ushort, string> step = (inside, runs, btn) => { string r = null; for (int i = 0; i < 25; i++) { ms += 20; if (runs) ck++; r = vb.Update(inside, ck, true, btn, ms); } return r; };
+                vbOk = step(false, true, 0) == null && step(true, true, 0) == "auto" && step(true, true, 0x8000) == "cannon" && step(true, true, 0) == "cannon"
+                    && step(true, true, 0x2000) == "semi" && step(true, true, 0x4000) == "auto" && step(true, true, 0) == "auto"
+                    // paused: B in the menu, still held as the game resumes, changes nothing
+                    && step(true, false, 0) == "auto" && step(true, false, 0x2000) == "auto" && step(true, true, 0x2000) == "auto"
+                    && step(true, true, 0) == "auto" && step(true, true, 0x8000) == "cannon" && step(false, true, 0) == null && step(true, true, 0) == "auto";
+            }
+            check("Advanced Warfare: the hover tank's weapon follows X, Y and B; presses in the pause menu are ignored", vbOk);
+            var wawt = profiles.Find(p => p.Id == "waw");
+            check("World at War: a tank gets the cannon feel, any other mounted gun the MG feel",
+                wawt != null && wawt.Fields.ContainsKey("vehicle_type") && wawt.Fields["on_turret"].HasNone && wawt.Fields["on_turret"].NoneValue == 1023 && Logic.MountedKind(wawt.VehicleMap, 1) == "cannon"
+                && Logic.MountedKind(wawt.VehicleMap, 4) == "mg" && Logic.MountedKind(wawt.VehicleMap, double.NaN) == "mg"
+                && Logic.StateName(true, Logic.Kind("cannon", "auto"), false, -1) == "cannon");
             var mw2p = profiles.Find(p => p.Id == "mw2cr");
             string t8;
             check("MW2 Campaign Remastered: class 8 is a turret (MG feel, magazine ignored)",
@@ -2036,7 +2581,7 @@ namespace CoDTriggers
                 var mw3 = profiles.Find(p => p.Id == "mw3");
                 var mwr = profiles.Find(p => p.Id == "mwr");
                 var waw = profiles.Find(p => p.Id == "waw");
-                check("only Modern Warfare 3 and World at War have a controller bridge (Modern Warfare Remastered plays natively)", mw3 != null && mw3.Bridge != null && mwr != null && mwr.Bridge == null && mwr.Fields.ContainsKey("in_menu") && waw != null && waw.Bridge != null && profiles.TrueForAll(p => p.Id == "mw3" || p.Id == "waw" || p.Bridge == null));
+                check("only World at War and Black Ops (menu cursor) have a controller bridge (Modern Warfare 3 uses MW3GamepadFix, Modern Warfare Remastered plays natively)", mw3 != null && mw3.Bridge == null && mw3.Fields.ContainsKey("in_menu") && mwr != null && mwr.Bridge == null && mwr.Fields.ContainsKey("in_menu") && waw != null && waw.Bridge != null && profiles.TrueForAll(p => p.Id == "waw" || p.Id == "bo1" || p.Bridge == null));
                 bool rejected = false;
                 try { BridgeLayout.FromJson(new JavaScriptSerializer().Deserialize<Dictionary<string, object>>("{\"buttons\":{\"A\":\"LAUNCH_NUKE\"}}"), "test"); }
                 catch (Exception) { rejected = true; }
@@ -2059,9 +2604,10 @@ namespace CoDTriggers
                     check("World at War: the bridge is menu-only (silent in play, Cross holds Enter in a menu)", l.MenuOnly && silent && b.IsHeld("ENTER"));
                     b.ResetForTest();
                 }
-                if (mw3 != null && mw3.Bridge != null)
                 {
-                    var l = mw3.Bridge;
+                    // no profile has a full layout since Modern Warfare 3's went (18 Dec 2026); the bridge still supports one
+                    var l = BridgeLayout.FromJson(new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(
+                        "{\"buttons\":{\"A\":\"SPACE\",\"B\":\"C\"},\"hold\":{\"B\":\"CTRL\"},\"hold_ms\":300,\"r2\":\"MOUSE1\",\"l2\":\"MOUSE2\",\"left_stick\":{\"up\":\"W\",\"down\":\"S\",\"left\":\"A\",\"right\":\"D\"}}"), "test");
                     var b = new Bridge();
                     var s = new XInputState();
                     s.RightTrigger = 200; s.LY = 30000;

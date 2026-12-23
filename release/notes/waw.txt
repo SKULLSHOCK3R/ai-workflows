@@ -12,7 +12,10 @@ nothing. Keep CoDTriggers running for menu control. In menus the triggers go bac
 Known quirk: in the very first main menu after starting the game the right stick does not move the cursor; use
 DSX's touchpad as a mouse there (Cross and Circle work). Once a level has been loaded the cursor works in every
 menu.
-Feels in this game: mounted machine guns get the automatic-weapon feel; scoped rifles have no class of their own
-and get the semi-automatic feel (not checked in play).
-Tested in play: an SMG (Type 100), a pistol (Nambu, read live), aiming, a mounted machine gun, menus, and a game
-restart.
+Feels in this game: mounted machine guns, the anti-aircraft gun, the plane's guns in Black Cats and the M2
+flamethrower get the automatic-weapon feel; the tank's main gun gets a cannon feel (one heavy break per shell);
+scoped rifles have no class of their own and get the semi-automatic feel (not checked in play).
+Tested in play: the whole campaign, including the flamethrower, the anti-aircraft gun, the plane's guns, the tank,
+mounted machine guns, menus and a game restart.
+New in 1.1.0: feels for the M2 flamethrower, the anti-aircraft gun and the Black Cats plane guns, which had none, and
+a cannon feel for the tank's main gun, which buzzed like a machine gun.

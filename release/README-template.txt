@@ -14,10 +14,11 @@ While the game runs, CoDTriggers sets the DualSense's adaptive triggers to match
   Shotguns                    a heavier break                        firm resistance
   Snipers                     a heavy, stiff break                   heavy resistance
   Launchers                   heavy resistance                       heavy resistance
+  Tank and other cannons      one heavy break per shell              set per game
   Grenades in hand            moderate resistance                    off
   Magazine empty              slack (time to reload)                 firm resistance
   Knife                       off                                    off
-  Menus, loading, cutscenes   your own DSX profile                   your own DSX profile
+  Menus, loading, cutscenes   your own DSX profile, or as THIS GAME says
 
 Each feel applies only where the game tells that kind of weapon apart: some games file snipers with rifles or
 grenades with launchers, and some keep the weapon's feel in the pause menu. THIS GAME says how this game does it.
@@ -33,16 +34,16 @@ THIS GAME
 {GAME_NOTES}
 
 HOW IT WORKS, AND WHAT IT DOES NOT DO
-About 30 times a second CoDTriggers reads a few values from the game's memory (which weapon is in hand, its
-class and fire type, whether you are aiming, the magazine count) and the L2 trigger from the controller, and
-sends DSX the matching trigger effect over UDP to 127.0.0.1 (DSX's published mod interface). It opens the game
-with read rights only. It never writes to the game, injects nothing, changes no game file and sends nothing off
-your PC.
+About 30 times a second CoDTriggers reads a few values from the game's memory (which weapon is in hand, its class and
+fire type, whether you are aiming, the magazine count and, in some games, the vehicle or mounted gun you are using)
+and the L2 trigger, and in some games the buttons, from the controller, and sends DSX the matching trigger effect over
+UDP to 127.0.0.1 (DSX's published mod interface). It opens the game with read rights only. It never writes to the
+game, injects nothing, changes no game file and sends nothing off your PC.
   Programs it reads: {READS}
   Programs it never touches: {NEVER}
 If any of those never-touch programs is running, or a community multiplayer client (Plutonium, IW4x, BOIII,
 T7x, H1-mod, S1x, IW6x, AlterWare and similar) is running or loaded into the game, CoDTriggers reads nothing at
-all. It is for the single-player campaign only.
+all. It is for single-player play only.
 The only files it reads are the profile in its profiles folder, CoDTriggers.json in its own folder if you
 create one, and the port number DSX writes to %LOCALAPPDATA%\DSX\DSX_UDP_PortNumber.txt.
 The full source code is CoDTriggers.cs in this folder; you can build the exe yourself with the command at the top
@@ -53,8 +54,8 @@ REQUIREMENTS
 - Windows 10 or 11, 64-bit (uses .NET Framework 4.8, which Windows already includes)
 - {GAME_NAME}, the build named under THIS GAME.
   A game update can move the values CoDTriggers reads; it then
-  leaves the triggers on your DSX profile until the profile is updated.
-- DSX 3 or later (DualSenseX) with incoming UDP turned on (it is off until you turn it on). CoDTriggers uses the
+  leaves the triggers on your DSX profile (or as THIS GAME says) until the profile is updated.
+- DSX 3.2 or later (DualSenseX) with incoming UDP turned on (it is off until you turn it on). CoDTriggers uses the
   port DSX shows (6969 unless you changed it).
 - DSX's Controller Emulation set to Xbox 360. CoDTriggers reads L2 from that Xbox 360 controller.
 
@@ -80,9 +81,10 @@ TUNING
 Create CoDTriggers.json beside the exe to change the defaults, for example:
   { "audio_haptics": false, "controller": 0 }
 Set "dsx_port" only if DSX's port file is missing: once set, CoDTriggers stops reading the port DSX reports.
-"feels" overrides any feel by name: auto, burst, semi, pistol, shotgun, sniper, launcher, grenade, empty, none and
-drive, and the weapon feels and empty also with _ads for aiming. Each is a pair of DSX trigger instructions, left
-(L2) and right (R2), for example:
+"feels" overrides any feel by name: auto, burst, semi, pistol, shotgun, sniper, cannon, launcher, grenade, empty, none
+and drive, and the weapon feels and empty also with _ads for aiming. Three feels belong to one game each: sniper_fixed
+(Modern Warfare 3), mg_rockets (Black Ops) and rockets_mg (Advanced Warfare). Each is a pair of DSX trigger
+instructions, left (L2) and right (R2), for example:
   { "feels": { "auto": { "left": ["FEEDBACK", 1, 6], "right": ["VIBRATION", 2, 8, 14] } } }
 
 TROUBLESHOOTING

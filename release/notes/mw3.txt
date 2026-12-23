@@ -1,20 +1,19 @@
 Tested with: Call of Duty: Modern Warfare 3 (2011) on Steam, iw5sp.exe (64-bit, SHA-256 starts A97D2BBC7E495E4C).
 Covers: the campaign and Special Ops (iw5sp.exe). Multiplayer (iw5mp.exe) is never touched.
-Controller: Modern Warfare 3 on PC has no gamepad support at all, so CoDTriggers includes a controller bridge:
-while the game's window is in front, it turns the DualSense (as DSX's Xbox 360 controller) into the game's own keys
-and mouse with Windows' SendInput. It presses keys only for this game, and lets go of everything when the game
-loses focus, closes, the controller disconnects or CoDTriggers stops.
-  - Turn Steam Input OFF for Modern Warfare 3 (Steam, the game's Properties, Controller), or every input
-    arrives twice.
-  - Keep CoDTriggers running while you play: without it the pad does nothing in this game.
-  - The bridge presses these keys, the campaign key bindings on the PC it was tested on: R2 fire (left mouse), L2
-    aim (right mouse), left stick W A S D, right stick looks (moves the mouse), Cross jump (Space), Circle crouch
-    (C; hold for prone, Ctrl), Square reload (R; hold to use, F), Triangle next weapon (mouse wheel down), R1 frag
-    (G), L1 tactical (Q), R3 melee (E), L3 sprint (Shift), d-pad up N, down 5, left 3, right 4, Options the menu
-    (Escape), Back/touchpad the scoreboard (Tab). If your key bindings differ, change the "controller_bridge"
-    block in profiles\mw3.json to match.
-  - In the main and pause menus the bridge switches to menu keys: Cross Enter, Circle and Options Escape, the
-    d-pad the arrow keys, the right stick moves the cursor and R2 clicks.
-Feels in this game: mounted turrets get the automatic-weapon feel.
-Tested in play: rifles, the XM25 launcher, aiming, empty magazines, menus, a mounted turret, and the chopper gunner
-at the end of the first mission.
+Controller: Modern Warfare 3 on PC has no gamepad support of its own. For the campaign, install the free mod
+MW3GamepadFix by TheTronuo (tested with 0.8.9): https://github.com/TheTronuo/MW3GamepadFix/releases
+  - Follow its own instructions: its three files go beside iw5sp.exe. It is a separate project, not part of
+    CoDTriggers and not checked by us beyond playing with it. Unlike CoDTriggers, it loads into the game.
+  - It is for single-player only. The multiplayer program shares that folder, so take its files out before you play
+    online.
+  - Turn Steam Input OFF for Modern Warfare 3 (Steam, the game's Properties, Controller).
+  - CoDTriggers 1.0.0 had a built-in controller bridge instead (the pad sent as keyboard and mouse). It is gone from
+    this version; if you would rather not install a mod, 1.0.0 stays available:
+    https://github.com/SKULLSHOCK3R/ai-workflows/releases/tag/codtriggers-1.0.0
+Feels in this game: mounted guns get the automatic-weapon feel, and so do the G18 and the AA-12. The mortar gets a
+cannon feel. The AC-130's 105mm feels like a cannon, its 40mm like a launcher and its 25mm like a machine gun. The
+fixed sniper rifle gets the sniper break on R2 with L2 slack (not confirmed separately in play). The underwater bike
+gets a driving feel. Empty hands in scripted scenes leave the triggers slack.
+Tested in play: the whole campaign with MW3GamepadFix. Special Ops was not checked in play.
+New in 1.1.0: real gamepad support through MW3GamepadFix instead of our bridge; the feels above; and a fix for the
+triggers stopping in the middle of a mission.

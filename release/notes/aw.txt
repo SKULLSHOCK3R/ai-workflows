@@ -2,8 +2,14 @@ Tested with: Call of Duty: Advanced Warfare on Steam, s1_sp64_ship.exe file vers
 A30A1100F040FF2A).
 Covers: the campaign. Exo Zombies and multiplayer run in s1_mp64_ship.exe, which CoDTriggers never touches.
 Controller: the game supports the DualSense through DSX's Xbox 360 emulation; no extra steps.
-Feels in this game: burst-fire weapons such as the IMR get the semi-automatic feel (the game does not mark burst
-fire). The exo shield and the EM1 are not mapped and leave the triggers on your DSX profile. The pause menu keeps
-the weapon's feel; loading screens and cutscenes go back to your DSX profile.
-Tested in play: rifles (the IMR), a pistol (the Atlas 45), aiming, a game restart, and the WASP drone (its gun gets
-the automatic feel).
+Feels in this game: each gun follows the fire type the campaign gives it, so the IMR is automatic here and the
+ARX-160 and AMR9 fire bursts. The EM1 beam gun, mounted turrets and the mech suit get the automatic-weapon feel, and
+the cargo ship's railgun a cannon feel. Knives, bare hands and a lowered pistol leave the triggers slack. The exo
+shield is not mapped. The pause menu keeps the weapon's feel; loading screens and cutscenes go back to your DSX
+profile.
+Extra feels: the boat gets a driving feel. In the hover tank the feel follows the button you last pressed: missiles
+(Square), heavy cannon (Triangle) and EMP (Circle). The jet has its machine gun on L2 and its missiles on R2.
+Tested in play: the whole campaign, including the IMR, the Atlas 45, mounted turrets, the WASP drone (its gun gets the
+automatic feel) and a game restart.
+New in 1.1.0: each gun's fire type is read from the right value, and feels for the EM1, turrets, boat, hover tank,
+railgun, jet and mech suit.

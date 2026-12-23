@@ -2,11 +2,21 @@ Tested with: Call of Duty: Black Ops on Steam, BlackOps.exe (SHA-256 starts 909D
 Covers: the campaign and solo Zombies (both run in BlackOps.exe). Online play uses BlackOpsMP.exe, which
 CoDTriggers never touches.
 Controller: turn on the game's own Gamepad option (Options, Controls) and restart the game.
+Menus: a small bridge moves the mouse cursor with the right stick in the main and pause menus, with Windows'
+SendInput, only while the game's window is in front. It presses no keys or buttons, and in play it sends nothing.
+The main menu, loading screens and cutscenes hold both triggers firm instead of going back to your DSX profile,
+and in the pause menu both are slack. Your DSX profile returns when you close the game or CoDTriggers.
+If a game update moves the values CoDTriggers reads, this game holds both triggers firm until you close CoDTriggers.
 Feels in this game: this profile has no sniper class, so sniper rifles should get the rifle feels (not checked in
 play); the game's grenade class shares the launcher feel (so hand grenades and the underbarrel grenade launcher
-both feel heavy). The pause menu keeps the weapon's feel.
+both feel heavy). Knives, hatchets and empty hands leave the triggers slack.
 Extra feel: at the wheel of a vehicle (for example the car escape in Cuba) R2 becomes a throttle with resistance
-building through the pull, and L2 a firm brake.
-Tested in play: rifles (M16, AK-47), pistols (ASP, Makarov), the underbarrel grenade launcher, empty magazines, the
-car escape in Cuba, a bike ride, a carried and a mounted minigun, the anti-aircraft gun and the turret at the end
-of the Bay of Pigs mission (proper gun feels), solo Zombies on Kino der Toten, and a game restart.
+building through the pull, and L2 a firm brake. The river boat's and gun truck's machine guns buzz, the Vorkuta
+motorcycle's shotgun breaks like one, and the armoured river boat has its machine gun on R2 and its rockets on L2.
+Tested in play: the whole campaign, including rifles (M16, AK-47), pistols (ASP, Makarov), the underbarrel grenade
+launcher, empty magazines, the car escape in Cuba, a bike ride, a carried and a mounted minigun, the anti-aircraft gun
+and the turret at the end of the Bay of Pigs mission (proper gun feels), and a game restart. Solo Zombies (Kino der
+Toten) was played with 1.0.0 and not again with this version.
+New in 1.1.0: feels for the boat, truck and motorcycle guns; knives, hatchets and empty hands no longer feel like a
+rifle; the pause menu is slack; and the right stick moves the cursor in menus. This game no longer goes back to your
+DSX profile between scenes.

@@ -1,12 +1,13 @@
 # Build-Release.ps1 - build one CoDTriggers download per game: the program, that game's one profile, its own
 # README and the licence, as a folder and a zip (forward-slash entry names, round-trip verified).
 # PowerShell 5.1. Usage:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File Build-Release.ps1 -OutDir <folder> [-Game aw,bo1] [-Version 1.0.0]
+#   powershell -NoProfile -ExecutionPolicy Bypass -Command "& .\Build-Release.ps1 -OutDir <folder> [-Game aw,bo1] [-Version 1.1.0]"
+# (with -File, a -Game list arrives as one string and fails)
 # With no -Game, every profile that has a notes\<id>.txt is built.
 # Each package's profile is the source profile without its "status" and "notes" fields (development notes stay in
 # the repository); every other field is copied unchanged. The README is README-template.txt with the game's notes
 # file put in at {GAME_NOTES} and {GAME_NAME}, {GAME_ID}, {VERSION}, {READS}, {NEVER} filled in.
-param([Parameter(Mandatory = $true)][string]$OutDir, [string[]]$Game = @(), [string]$Version = '1.0.0')
+param([Parameter(Mandatory = $true)][string]$OutDir, [string[]]$Game = @(), [string]$Version = '1.1.0')
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path      # .NET calls below ignore PowerShell's current folder
