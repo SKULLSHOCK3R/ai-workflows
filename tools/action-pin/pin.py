@@ -13,8 +13,8 @@ The log (state/action-pin/pin.log) holds the time and the result only.
 
 What it does not protect against. It is a guard against slips and against someone else typing at your keyboard, not
 against an attacker. A short PIN can be guessed quickly by anyone who can read the hash file; an assistant that can
-write files could change or remove that file; and a PIN typed into a chat stays in that chat's history. Use a PIN
-you use nowhere else, never a bank or phone PIN. It adds to the user's yes and never replaces it.
+write files could change or remove that file; and a PIN typed into a chat stays in that chat's history, and in the
+record of the command that checked it. Use a PIN you use nowhere else, never a bank or phone PIN. It adds to the user's yes and never replaces it.
 """
 import getpass
 import hashlib
@@ -124,7 +124,7 @@ def cmd_status():
         print("LOCKED: the PIN file cannot be read; run set again")
         return 3
     print("set %s, %s, failures %d" % (data.get("set", "?"), "LOCKED" if data.get("locked") else "unlocked", data["fails"]))
-    return 0
+    return 3 if data.get("locked") else 0
 
 
 def main(argv):

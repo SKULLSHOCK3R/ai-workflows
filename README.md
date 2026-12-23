@@ -15,7 +15,7 @@ Current version: 0.6.0 (see [CHANGELOG.md](CHANGELOG.md)). Released under the MI
 * Any one of Claude Code, Codex or Google Antigravity (its desktop app and CLI), with your own logins.
 * Windows PowerShell 5.1 for the hooks and helper scripts (the tested platform). The hook commands call `powershell`; on macOS or Linux you would need `pwsh` and a changed `command` in `settings.json`. That setup is untested.
 * Git, if you use the launchers: they hash the project's tracked and untracked files before and after a run, and refuse to run outside a Git repository.
-* Python for the two optional tools, York and Lilith. Lilith also calls PowerShell to test the gate hook.
+* Python for the three optional tools: York, Lilith and the action PIN. Lilith also calls PowerShell to test the gate hook.
 * Optional: [Ollama](https://ollama.com) and an NVIDIA graphics card for local models (see [Local models](#local-models-optional)).
 
 ## Quick start
@@ -61,7 +61,7 @@ For Codex, see [Setup for Codex](#setup-for-codex); for Antigravity, see [Setup 
 The kit ships five commitments that apply to everybody (consent, honesty, privacy, no harm, stop and ask) and leaves the hard part to you: what should happen when they pull against each other? The author's own answers are not included, because they fit one life. Yours go in instead.
 
 1. Say "Set up Shaka with me. Follow Shaka/SETUP.md." The assistant reads you one case at a time from [Shaka/QUESTIONS.md](Shaka/QUESTIONS.md), without suggesting an answer, and writes down what you decide after you approve the wording.
-2. Choose how far it may act: **prepare only** (as shipped: it drafts, you press the button) or **act on my direction** (it may send, buy or delete exactly what you tell it to, after showing you the final form).
+2. Choose how far it may act: **prepare only** (as shipped: it drafts, you press the button) or **act on my direction** (it may send, buy or delete exactly what you tell it to, after showing you the final form unless your direction already fixed every detail; a purchase always waits for a yes on the total).
 3. Copy the templates you need from `Shaka/templates/` to `outputs/shaka/`, which Git ignores.
 4. Optional: have a model from another family check your rulings for clashes and gaps with [the review brief](Shaka/templates/REVIEW-BRIEF.md).
 
@@ -173,7 +173,7 @@ The hook logs only the tool name, time, mode and session id to `state/` (git-ign
 Two optional parts of the hook:
 
 * **Stop switch.** Create an empty file `state/take-control.on` and the hook denies computer control and the Chrome action tools in every mode until you remove it.
-* **Blocked sites.** The Chrome action tools ship denied. To allow them, copy `examples/shaka-blocked-sites.example.txt` to `scripts/shaka-blocked-sites.txt` with your own bank, payment and password sites, take the tools out of `deny`, and widen the Chrome part of the hook's `matcher` to `mcp__claude-in-chrome__.*`, so the hook also sees the address in a plain `navigate`; with the stock matcher the assistant could open a listed site and then click in it. Without a list the hook denies every Chrome tool it is shown. It checks only the site names written in a call, so it does not stop a click in a tab that is already open, or a page script that builds an address from pieces: keep `javascript_tool` denied.
+* **Blocked sites.** The Chrome action tools ship denied. To allow them, copy `examples/shaka-blocked-sites.example.txt` to `scripts/shaka-blocked-sites.txt` with your own bank, payment and password sites, take the tools out of `deny`, and widen the Chrome part of the hook's `matcher` to `mcp__claude-in-chrome__.*`, so the hook also sees the address in a plain `navigate`; with the stock matcher the assistant could open a listed site and then click in it. Without a list the hook denies every Chrome tool it is shown. It checks only the site names written in a call, so it does not stop a click in a tab that is already open, or a page script that builds an address from pieces: keep `javascript_tool` denied. It does not catch a redirect, a short link, an IP address or a lookalike or punycode name either. With the wider matcher, the stop switch and a missing list also block reading pages in Chrome.
 
 `settings.example.json` also wires `scripts/Script-Write-Guard.ps1` to Bash: it refuses heredocs that write or run scripts, which can mangle backslashes and quotes. Leave that entry out if you do not want it.
 

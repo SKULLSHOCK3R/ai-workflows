@@ -7,7 +7,8 @@
 #
 # Limit: the hook sees only the host names written in a tool call. A click or a keystroke in a
 # tab that is already open names no site, so this list does not stop it. Keep such sites closed,
-# or block them in the browser extension's own site permissions as well.
+# or block them in the browser extension's own site permissions as well. It does not catch a
+# redirect, a short link, an IP address or a lookalike or punycode name.
 bank.example
 passwords.example
 payments.example

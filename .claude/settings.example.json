@@ -18,7 +18,13 @@
       "mcp__claude-in-chrome__shortcuts_execute",
       "mcp__claude-in-chrome__browser_batch",
       "Edit(/.claude/settings.json)",
-      "Write(/.claude/settings.json)"
+      "Write(/.claude/settings.json)",
+      "Edit(/scripts/Shaka-Gate.ps1)",
+      "Write(/scripts/Shaka-Gate.ps1)",
+      "Edit(/scripts/shaka-blocked-sites.txt)",
+      "Write(/scripts/shaka-blocked-sites.txt)",
+      "Edit(/state/take-control.on)",
+      "Write(/state/take-control.on)"
     ],
     "ask": [
       "mcp__computer-use__*"

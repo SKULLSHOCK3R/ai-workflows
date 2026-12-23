@@ -3,7 +3,8 @@
 # Reads the hook JSON from stdin, appends one line "<ISO time>|<event>|<tool_name>|<mode>|<session_id>" to
 # <root>\state\shaka-gate.log (git-ignored; rotated to .1 above 1 MB) and answers "deny", or "ask" only when the
 # parsed tool_name starts with mcp__computer-use__ (computer control). It fails closed: unreadable or unparsed
-# input, or any other tool, gets "deny". It never logs tool_input, and reads it only for the Chrome action tools
+# input, or any other tool, gets "deny" (except a Chrome call that passes the blocked-site check
+# below, which gets no decision). It never logs tool_input, and reads it only for the Chrome action tools
 # (below). On any failure it still prints the decision and exits 0. Windows PowerShell 5.1, ASCII only; output stays
 # far under the 10,000-character hook cap.
 # The permissions.deny rules in settings.json are the hard gate; this hook is the evidence trail and a second
@@ -15,7 +16,8 @@
 # exists and lists at least one host (start from examples\shaka-blocked-sites.example.txt). With a list, a call
 # that names a listed host or a subdomain of one is denied, and any other call gets no decision, so the normal
 # permission rules apply. It sees only host names written in the call: a click in an open tab names none, and a page
-# script can build an address from pieces. It sees a plain navigate only if the matcher in settings.json covers it.
+# script can build an address from pieces. Redirects, short links, IP addresses and lookalike or punycode names pass
+# it too. It sees a plain navigate only if the matcher in settings.json covers it.
 
 $denyDecision = '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Shaka: this tool sends, shares, spends, schedules, deletes or changes settings. It is blocked for every assistant; the user does it themselves."}}'
 $askDecision = '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Shaka: this tool controls the computer. The user''s yes in chat is needed."}}'
@@ -75,7 +77,14 @@ try {
                 # word. The match has a time limit; a timeout denies.
                 $text = $toolInput.ToLowerInvariant()
                 for ($i = 0; $i -lt 4; $i++) { $text = $text.Replace('%25', '%') }
-                $text = [regex]::Replace($text.Replace('%2e', '.'), '%[0-9a-f]{2}', ' ')
+                # Decode every escaped character a host name can hold (%62, \u0062 and \x62 are all "b").
+                foreach ($c in 45..122) {
+                    $ch = ([string][char]$c).ToLowerInvariant()
+                    if ($ch -notmatch '^[a-z0-9.-]$') { continue }
+                    $hex = $c.ToString('x2')
+                    $text = $text.Replace("%$hex", $ch).Replace("\\u00$hex", $ch).Replace("\u00$hex", $ch).Replace("\\x$hex", $ch)
+                }
+                $text = [regex]::Replace($text, '%[0-9a-f]{2}', ' ')
                 $text = [regex]::Replace($text, '\\+u[0-9a-f]{4}|\\+.', ' ') + ' ' + $text.Replace('\', ' ')
                 $hit = $false
                 $hostWord = New-Object System.Text.RegularExpressions.Regex('(?<![a-z0-9-])[a-z0-9-]+(?:\.[a-z0-9-]+)+', [System.Text.RegularExpressions.RegexOptions]::None, [TimeSpan]::FromSeconds(4))
