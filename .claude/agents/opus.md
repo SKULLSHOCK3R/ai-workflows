@@ -1,6 +1,6 @@
 ---
 name: opus
-description: Stage agent named by model, Claude Opus (high effort), for when the coordinator picks the model directly. Research, planning, coding, debugging and careful analysis. The model is one workspace example as of November 2026.
+description: Stage agent named by model, Claude Opus (5.6 as of December 2026; the alias follows the newest; high effort), for when the coordinator picks the model directly. Research, planning, coding, debugging and careful analysis. The model is one workspace example as of December 2026.
 model: opus
 effort: high
 ---

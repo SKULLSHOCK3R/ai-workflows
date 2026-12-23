@@ -1,10 +1,10 @@
 # AI Workflows
 
-A starter kit for running three AI coding assistants from one shared rulebook: J.A.R.V.I.S. on Claude Code, E.V. on Codex and H.O.M.E.R. on Google Antigravity (Gemini). All of them read the same project instructions, lessons and tool conventions. Each has its own conversational persona and its own entry point or delegation policy, and none touches another's files. The kit is Markdown, eight PowerShell helper scripts, two small Python tools and example configuration. Nothing in it calls a cloud API or needs a key; the only network calls are York's request to a local Ollama server and, if you use them, the launchers that start another assistant's command-line tool on your own sign-in.
+A starter kit for running three AI coding assistants from one shared rulebook: J.A.R.V.I.S. on Claude Code, E.V. on Codex and H.O.M.E.R. on Google Antigravity (Gemini). All of them read the same project instructions, lessons and tool conventions. Each has its own conversational persona and its own entry point or delegation policy, and none touches another's files. The kit is Markdown, eleven PowerShell helper scripts, three small Python tools and example configuration. Nothing in it calls a cloud API or needs a key; the only network calls are York's request to a local Ollama server and, if you use them, the launchers that start another assistant's command-line tool on your own sign-in.
 
 It is for people who already use any one of Claude Code, Codex or Antigravity with their own logins and want one rulebook, lessons that persist between sessions, approval rules for external, paid and irreversible actions, and a repeatable review habit.
 
-Current version: 0.5.2 (see [CHANGELOG.md](CHANGELOG.md)). Released under the MIT License (see [LICENSE](LICENSE)). Created by SKULLSHOCK3R (Akshith 'Robin' Naidu): https://skullshock3r.github.io/
+Current version: 0.6.0 (see [CHANGELOG.md](CHANGELOG.md)). Released under the MIT License (see [LICENSE](LICENSE)). Created by SKULLSHOCK3R (Akshith 'Robin' Naidu): https://skullshock3r.github.io/
 
 > Not affiliated with or endorsed by Marvel, Disney, Sony, Anthropic, OpenAI or Google; character names are used only as nicknames. You can rename all three assistants (see [Rename the personas](#rename-the-personas)).
 >
@@ -24,7 +24,8 @@ Current version: 0.5.2 (see [CHANGELOG.md](CHANGELOG.md)). Released under the MI
 2. Open that folder in Claude Code. `CLAUDE.md` imports the core rule files with `@` lines, so they load in full at the start of every session.
 3. Read `scripts/Show-StartupContext.ps1`, `scripts/Show-PersonaCard.ps1` and `scripts/Shaka-Gate.ps1`, then copy `.claude/settings.example.json` to `.claude/settings.json`. This turns on the hooks and the tool gate; the details are under [Setup for Claude Code](#setup-for-claude-code).
 4. Start a new Claude Code session. New or changed agents, skills and hooks load only in a session started afterwards.
-5. Check the install from a terminal:
+5. Make the ethics yours: tell the assistant "Set up Shaka with me. Follow Shaka/SETUP.md." See [Set up your own ethics](#set-up-your-own-ethics).
+6. Check the install from a terminal:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Show-StartupContext.ps1 -Claude
@@ -45,14 +46,26 @@ For Codex, see [Setup for Codex](#setup-for-codex); for Antigravity, see [Setup 
 | `lessons.md`, `lessons/` | General lessons plus a template for area-specific lesson files. |
 | `Tool Conventions.md`, `Project Startup.md`, `File Workflow.md` | Tool rules (including the tool gate and the launchers), the resource index, and an optional intake, approval and archive workflow. |
 | `Shaka Ethics.md` | The ethics module: five commitments, the computer-control rule, how the Claude Code gate works, the stage ethics block, and the module roadmap. A core file, imported into every Claude session. |
+| `Shaka/` | How you make the ethics your own: a setup guide, 26 hard cases and nine everyday habits to decide (questions only), and blank templates for an emergency list, incident log, audit register and rulings review. |
 | `JARVIS Paraphrasing Rules.md`, `EV Paraphrasing Rules.md`, `HOMER Paraphrasing Rules.md` | Conversational personas (chat only, never deliverables), one per assistant. |
-| `.claude/` | Eight stage subagents (Edison and seven `jarvis-*` roles), four agents named by model (`fable`, `opus`, `sonnet`, `haiku`), five caller agents (`astra`, `sol`, `terra`, `argon`, `flash`), the Claude delegation skill, and `settings.example.json` (three hooks, including the tool-gate hook, plus deny rules and one ask rule). |
+| `.claude/` | Eight stage subagents (Edison and seven `jarvis-*` roles), four agents named by model (`fable`, `opus`, `sonnet`, `haiku`), seven caller agents (`astra`, `sol`, `terra`, `neon`, `carbon`, `hydrogen`, `helium`), the Claude delegation skill, and `settings.example.json` (four hooks, including the tool-gate hook, plus deny rules and one ask rule). |
 | `Skills/ev-work-delegation/` | The Codex delegation skill and its `agents/openai.yaml` metadata. |
-| `examples/` | Example Codex profiles for the stage roles, settings locks for the Antigravity CLI (read-only and edit), and templates for an audit register of outward paths and an incident log. |
-| `tools/` | `york/york.py` (read-only resource watch) and `lilith/lilith.py` with an example fixture (gate tests). |
-| `scripts/` | Read-only startup check, per-reply persona card, an AGENTS.md/CLAUDE.md sync check, `Shaka-Gate.ps1` (the fail-closed tool-gate hook), three launchers (`Invoke-ClaudeStage.ps1`, `Invoke-CodexStage.ps1`, `Invoke-AntigravityStage.ps1`) and `Apply-ModelEdits.ps1`. |
+| `examples/` | Example Codex profiles for the stage roles, settings locks for the Antigravity CLI (read-only and edit), and a blocked-site list for the browser tools. |
+| `tools/` | `york/york.py` (read-only resource watch), `lilith/lilith.py` with an example fixture (gate tests) and `action-pin/pin.py` (an optional PIN before irreversible actions). |
+| `scripts/` | Read-only startup check, per-reply persona card, an AGENTS.md/CLAUDE.md sync check, `Shaka-Gate.ps1` (the fail-closed tool-gate hook), `Script-Write-Guard.ps1` (keeps scripts out of shell heredocs), `Sync-Main.ps1` (worktree to main), `Measure-RuleFiles.ps1` (rule-file sizes), three launchers (`Invoke-ClaudeStage.ps1`, `Invoke-CodexStage.ps1`, `Invoke-AntigravityStage.ps1`) and `Apply-ModelEdits.ps1`. |
 | `inputs/`, `outputs/`, `tmp/`, `backups/`, `archive/` | Working folders, ignored by Git except for their README files. `tmp/` holds only scratch for the task in progress. |
 | `EXCLUDED.md`, `SECURITY.md`, `CHANGELOG.md` | What was left out, how to report problems, and release notes. |
+
+## Set up your own ethics
+
+The kit ships five commitments that apply to everybody (consent, honesty, privacy, no harm, stop and ask) and leaves the hard part to you: what should happen when they pull against each other? The author's own answers are not included, because they fit one life. Yours go in instead.
+
+1. Say "Set up Shaka with me. Follow Shaka/SETUP.md." The assistant reads you one case at a time from [Shaka/QUESTIONS.md](Shaka/QUESTIONS.md), without suggesting an answer, and writes down what you decide after you approve the wording.
+2. Choose how far it may act: **prepare only** (as shipped: it drafts, you press the button) or **act on my direction** (it may send, buy or delete exactly what you tell it to, after showing you the final form).
+3. Copy the templates you need from `Shaka/templates/` to `outputs/shaka/`, which Git ignores.
+4. Optional: have a model from another family check your rulings for clashes and gaps with [the review brief](Shaka/templates/REVIEW-BRIEF.md).
+
+Stop whenever you like. A case you have not decided falls back to "stop and ask". Your rulings are saved in `Shaka Ethics.md`, which Git tracks, so check it for private details before you push your copy anywhere.
 
 ## How the workflow runs
 
@@ -89,7 +102,7 @@ Edits are made on copies only: name the files with `-EditPaths` (project-relativ
 
 ### Choosing models by task type
 
-Which model family suits which task type is your call, and the answer changes as models change, so the kit ships a method rather than anyone's results. Run a small bake-off per task type: a few fixed briefs that stand for real work, an answer key for each with its hash recorded before any run, scoring by script wherever an answer can be checked, a blind read by a person for writing voice, and the token count of every run beside its score. One run is a leaning, not a verdict. The delegation skill has the steps under "Choosing models by task type (the method)".
+Which model family suits which task type is your call, and the answer changes as models change, so the kit ships a method rather than anyone's results. Run a small bake-off per task type: a few fixed briefs that stand for real work, an answer key for each with its hash recorded before any run, scoring by script wherever an answer can be checked, a blind read by a person for writing voice, a check of the key itself by fresh readers wherever good models disagree with it, and the token count of every run beside its score. One run is a leaning, not a verdict. Record a default and a fallback for each task type, and take second opinions from a different model family than the one that did the work. The delegation skill has the steps under "Choosing models by task type (the method)".
 
 ### Usage guard
 
@@ -108,7 +121,7 @@ Shaka, York, Lilith and Edison ship in this kit. Pythagoras and the author's own
 | Atlas | Local heavy lifting on your own GPU: local models, a local reader, an image upscaler | Built (private); set up your own with Local models |
 | Pythagoras | Observe-only research bay for public pages | Built; an on-request research stage for the top model tier (private) |
 
-**Shaka.** The ethics rules in `Shaka Ethics.md`: five commitments (consent, honesty, privacy, no harm, stop and ask), a computer-control rule, a deny-first tool gate with a fail-closed hook, a fixed ethics block in every stage brief, a reviewer check, an audit register of outward paths and an incident log (templates in `examples/`).
+**Shaka.** The ethics rules in `Shaka Ethics.md`: five commitments (consent, honesty, privacy, no harm, stop and ask), a computer-control rule, a deny-first tool gate with a fail-closed hook, a fixed ethics block in every stage brief, a reviewer check, an audit register of outward paths and an incident log. Your own rulings come from the setup in `Shaka/`, which also holds the templates.
 
 **York.** `tools/york/york.py` prints one read-only status: GPU memory and load, a local Ollama server and its loaded models, free disk space and running Python jobs (Windows), and writes the same to `state/york/`. It starts, stops and sends nothing; its only network call is to Ollama on 127.0.0.1. Claude plan usage is read by the assistant, not by the script.
 
@@ -157,11 +170,18 @@ Recommended. `.claude/settings.example.json` also carries `permissions.deny` rul
 
 The hook logs only the tool name, time, mode and session id to `state/` (git-ignored), never the inputs.
 
+Two optional parts of the hook:
+
+* **Stop switch.** Create an empty file `state/take-control.on` and the hook denies computer control and the Chrome action tools in every mode until you remove it.
+* **Blocked sites.** The Chrome action tools ship denied. To allow them, copy `examples/shaka-blocked-sites.example.txt` to `scripts/shaka-blocked-sites.txt` with your own bank, payment and password sites, take the tools out of `deny`, and widen the Chrome part of the hook's `matcher` to `mcp__claude-in-chrome__.*`, so the hook also sees the address in a plain `navigate`; with the stock matcher the assistant could open a listed site and then click in it. Without a list the hook denies every Chrome tool it is shown. It checks only the site names written in a call, so it does not stop a click in a tab that is already open, or a page script that builds an address from pieces: keep `javascript_tool` denied.
+
+`settings.example.json` also wires `scripts/Script-Write-Guard.ps1` to Bash: it refuses heredocs that write or run scripts, which can mangle backslashes and quotes. Leave that entry out if you do not want it.
+
 ## Setup for Codex
 
 1. Put the same project folder in front of Codex. It reads `AGENTS.md`. The `@` lines are plain references for Codex; to give E.V. the full set, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Show-StartupContext.ps1` (default mode prints the core files and E.V.'s persona) or ask it to open the files listed under Required reading.
 2. The delegation skill is `Skills/ev-work-delegation/SKILL.md`, with its `agents/openai.yaml` metadata. Placing files in a folder does not install a skill; follow your Codex version's documentation for skill discovery.
-3. `examples/codex-config.example.toml` shows illustrative profiles for the planner, reviewer, researcher, producer and routine roles. The model names in it are one workspace example as of 2026-10-13, not a recommendation. Copy only what you want into your own Codex configuration, after checking which models and effort levels your account supports.
+3. `examples/codex-config.example.toml` shows illustrative profiles for the planner, reviewer, researcher, producer and routine roles. The model names in it are one workspace example as of December 2026, not a recommendation. Copy only what you want into your own Codex configuration, after checking which models and effort levels your account supports.
 4. Optional, to call Codex from another coordinator: read `scripts/Invoke-CodexStage.ps1`. It needs `codex` on your PATH (or `-CodexPath`) signed in with ChatGPT, and refuses if an OpenAI API key is set. Its edit mode stays off until you run the one-file canary in Tool Conventions.md on your own Codex build.
 
 ## Setup for Google Antigravity
@@ -191,6 +211,7 @@ The rulebook asks the assistant to get a specific yes before external, destructi
 
 | Version | Summary |
 | --- | --- |
+| 0.6.0 | A `Shaka/` folder that walks you through writing your own ethics: 26 hard cases, nine everyday habits, a setup guide and blank templates, with no answers included. Also a choice of how far the assistant may act, an optional action PIN, a stop switch and a blocked-site list, second opinions from another model family, and the current GPT and Gemini callers. |
 | 0.5.2 | Shaka gains a "Hard cases" section of questions only: each user makes their own rulings, and none ship with the kit. The local-model guide moves to Gemma 4, Qwen 3.5 and Qwen 3.8. |
 | 0.5.1 | Lighter fixed context: the persona hook prints the full card only with a chat's first message and a Short card after that; stage agents read a 4 KB stage charter instead of the whole delegation policy; lesson lines are capped at about 400 bytes, with longer detail in Lesson Details.md. |
 | 0.5.0 | A third assistant (Gemini in Google Antigravity) with its own entry point and persona; any assistant can coordinate, through three launchers with one shape; edits by other models on copies only, applied by a checked script; agents by model and five callers; a method for choosing models by task type; and a plain statement of what each CLI's settings cannot switch off. |

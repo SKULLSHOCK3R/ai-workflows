@@ -1,6 +1,6 @@
 ---
 name: fable
-description: Stage agent named by model, Claude Fable (high effort), for when the coordinator picks the model directly. The top tier: the hardest reasoning, security-sensitive or high-stakes work and final reviews; the heaviest on usage, so only when the coordinator has justified the top tier. The model is one workspace example as of November 2026.
+description: Stage agent named by model, Claude Fable (5.2 as of December 2026; the alias follows the newest; high effort), for when the coordinator picks the model directly. The top tier: the hardest reasoning, security-sensitive or high-stakes work and final reviews; the heaviest on usage, so only when the coordinator has justified the top tier. The model is one workspace example as of December 2026.
 model: fable
 effort: high
 ---

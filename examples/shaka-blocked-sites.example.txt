@@ -1,0 +1,13 @@
+# Sites the assistant's Chrome action tools may never name (read by scripts/Shaka-Gate.ps1).
+# Only needed if you take the Chrome tools out of the deny list (then also widen the hook's
+# matcher to mcp__claude-in-chrome__.* so it sees navigate; README, Tool gate). Copy this file to
+# scripts/shaka-blocked-sites.txt (git-ignored) and put your own bank, payment, password and
+# identity sites in it, one host per line. A host also covers its subdomains. Lines starting
+# with # are comments. With no list, or an empty one, the hook denies every Chrome action tool.
+#
+# Limit: the hook sees only the host names written in a tool call. A click or a keystroke in a
+# tab that is already open names no site, so this list does not stop it. Keep such sites closed,
+# or block them in the browser extension's own site permissions as well.
+bank.example
+passwords.example
+payments.example

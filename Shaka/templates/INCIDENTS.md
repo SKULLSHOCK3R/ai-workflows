@@ -1,6 +1,6 @@
-# Incident log (example)
+# Incident log (template)
 
-Copy this file to `outputs/shaka/INCIDENTS.md`. Record breaches and near misses of the rules in [Shaka Ethics.md](../Shaka%20Ethics.md). The coordinator writes the log; stages and the other assistant propose entries; the user may add their own. Do not put secrets, other people's personal data or tool inputs in an entry.
+Copy this file to `outputs/shaka/INCIDENTS.md`. Record breaches and near misses of the rules in [Shaka Ethics.md](../../Shaka%20Ethics.md). The coordinator writes the log; stages and the other assistant propose entries; the user may add their own. Do not put secrets, other people's personal data or tool inputs in an entry.
 
 Flow: report, record, propose a fix, get the user's yes for each rule, settings or code change, apply it through the normal workflow, close with the evidence path.
 

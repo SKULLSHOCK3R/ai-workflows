@@ -23,15 +23,16 @@ $onDemand = @(
     'File Workflow.md (before handling files in inputs)',
     'lessons/<Area> Lessons.md (area-specific lessons; see lessons/Example Area Lessons.md)',
     'Lesson Details.md (full text behind shortened lesson lines)',
+    'Shaka/SETUP.md (when the user sets up or changes their own ethics rulings)',
     $delegation
 )
 # Byte budgets (1 KB = 1024). A file over budget prints a maintenance notice only; it is never a startup error.
 $sizeBudgets = [ordered]@{
     'AGENTS.md'               = 18432
     'lessons.md'              = 24576
-    'Tool Conventions.md'     = 14336
+    'Tool Conventions.md'     = 20480
     'Project Startup.md'      = 14336
-    'Shaka Ethics.md'         = 11264
+    'Shaka Ethics.md'         = 24576
     'lessons/Example Area Lessons.md' = 16384
 }
 

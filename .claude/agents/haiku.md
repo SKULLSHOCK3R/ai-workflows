@@ -1,6 +1,6 @@
 ---
 name: haiku
-description: Stage agent named by model, Claude Haiku (high effort), for when the coordinator picks the model directly. Fast, light work: classification, extraction, checks and templated tasks. The model is one workspace example as of November 2026.
+description: Stage agent named by model, Claude Haiku (5.5 as of December 2026; the alias follows the newest; high effort), for when the coordinator picks the model directly. Fast, light work: classification, extraction, checks and templated tasks. The model is one workspace example as of December 2026.
 model: haiku
 effort: high
 ---

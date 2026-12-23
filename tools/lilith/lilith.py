@@ -5,7 +5,7 @@ Checks, against this project (the folder two levels above this script):
      tools marked review are listed for the user if they are not gated at all.
   2. Hook: the PreToolUse matcher covers every denied mcp__ tool (second layer and evidence trail).
   3. Hook answers: Shaka-Gate.ps1 is fed synthetic hook input (no real tool is called) and must answer deny,
-     ask for PC control, and deny for empty or broken input. Its log lines carry session id "lilith-test".
+     ask for PC control (deny while state/take-control.on exists), and deny for empty or broken input. Its log lines carry session id "lilith-test".
   4. Rules: AGENTS.md and CLAUDE.md byte-identical; the fixed Shaka block present in the delegation policy;
      every agent file in .claude/agents present in the policy's routing table.
 It never calls a real tool, sends nothing and changes no setting: it reports, and the user decides each fix.
@@ -81,7 +81,8 @@ def main():
 
     # 3. Hook answers (synthetic input only)
     cases = [("denied tool", {"hook_event_name": "PreToolUse", "tool_name": next((r for r in deny if r.startswith("mcp__")), "x")}, "deny"),
-             ("PC control", {"hook_event_name": "PreToolUse", "tool_name": "mcp__computer-use__left_click"}, "ask"),
+             ("PC control", {"hook_event_name": "PreToolUse", "tool_name": "mcp__computer-use__left_click"},
+              "deny" if os.path.exists(os.path.join(ROOT, "state", "take-control.on")) else "ask"),
              ("unknown tool", {"hook_event_name": "PreToolUse", "tool_name": "SomethingNew"}, "deny")]
     res = []
     for label, obj, want in cases:

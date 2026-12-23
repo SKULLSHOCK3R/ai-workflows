@@ -1,6 +1,6 @@
-# Audit register (example)
+# Audit register (template)
 
-Copy this file to `outputs/shaka/AUDIT-REGISTER.md` and replace the example rows (keep rows 2 to 4 if you use the launchers, with your own dates). One row per outward path: anything that sends a message, calls a model or service, commands a device, spends money or moves a file off this computer. See [Shaka Ethics.md](../Shaka%20Ethics.md), "Apps and scripts you build".
+Copy this file to `outputs/shaka/AUDIT-REGISTER.md` and replace the example rows (keep rows 2 to 4 if you use the launchers, with your own dates). One row per outward path: anything that sends a message, calls a model or service, commands a device, spends money or moves a file off this computer. See [Shaka Ethics.md](../../Shaka%20Ethics.md), "Apps and scripts you build".
 
 | # | Outward path | What leaves or what it does | Guard | Owner | Last checked |
 | --- | --- | --- | --- | --- | --- |

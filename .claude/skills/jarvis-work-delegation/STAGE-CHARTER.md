@@ -35,4 +35,4 @@ End with: results, evidence or artifact paths, assumptions, open issues, next st
 ## Maintenance
 
 * This file and [SKILL.md](SKILL.md) step 2 (the ethics block) and step 3 (review) change together; the ethics block changes only with [Shaka Ethics.md](../../../Shaka%20Ethics.md).
-* The stage agent files in `.claude/agents/` point here in their step 1; the five caller agents (`astra`, `sol`, `terra`, `argon`, `flash`) only pass a brief to a launcher and do not read it.
+* The stage agent files in `.claude/agents/` point here in their step 1; the seven caller agents (`astra`, `sol`, `terra`, `neon`, `carbon`, `hydrogen`, `helium`) only pass a brief to a launcher and do not read it.

@@ -1,6 +1,6 @@
 ---
 name: sonnet
-description: Stage agent named by model, Claude Sonnet (medium effort), for when the coordinator picks the model directly. General writing, everyday coding and analysis at lower usage. The model is one workspace example as of November 2026.
+description: Stage agent named by model, Claude Sonnet (5.6 as of December 2026; the alias follows the newest; medium effort), for when the coordinator picks the model directly. General writing, everyday coding and analysis at lower usage. The model is one workspace example as of December 2026.
 model: sonnet
 effort: medium
 ---
